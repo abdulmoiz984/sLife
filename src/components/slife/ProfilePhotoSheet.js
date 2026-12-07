@@ -1,13 +1,14 @@
 import React from 'react';
-import { Modal, View, Pressable, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { View, Pressable, StyleSheet } from 'react-native';
 //------------------
 import { Typography } from '../../atomComponents';
+import Button from '../customButtons/Button';
+import BottomSheet from './BottomSheet';
 import Icon from './Icon';
 import { COLORS, RADIUS } from '../../globalStyle/Theme';
 
 /**
- * ClayMaster-style profile photo options sheet.
+ * Profile photo options sheet.
  * Avatar press → sheet → Choose from gallery (fullScreen) / Remove.
  */
 const ProfilePhotoSheet = ({
@@ -17,147 +18,102 @@ const ProfilePhotoSheet = ({
   onRemove,
   canRemove = false,
 }) => {
-  const insets = useSafeAreaInsets();
-
   return (
-    <Modal
+    <BottomSheet
       visible={!!visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-      statusBarTranslucent>
-      <Pressable style={styles.overlay} onPress={onClose}>
-        <Pressable
-          style={[
-            styles.sheet,
-            { paddingBottom: Math.max(insets.bottom, 16) },
-          ]}
-          onPress={e => e.stopPropagation()}>
-          <View style={styles.handle} />
-          <Typography
-            fixed
-            size={11}
-            fFamily="interSemiBold600"
-            color={COLORS.mute}
-            textAlign="center"
-            textTransform="uppercase"
-            mB={12}
-            style={styles.track}>
-            Update photo
-          </Typography>
-
-          <Pressable
-            style={styles.option}
-            onPress={onChooseGallery}
-            accessibilityRole="button"
-            accessibilityLabel="Choose from gallery">
-            <View style={styles.optionIcon}>
-              <Icon.Camera size={18} color={COLORS.primary} />
-            </View>
-            <Typography
-              fixed
-              size={15}
-              fFamily="interSemiBold600"
-              color={COLORS.foreground}
-              style={styles.optionLabel}>
-              Choose from gallery
-            </Typography>
-            <Icon.Chevron size={18} color={COLORS.mute} />
-          </Pressable>
-
-          {canRemove ? (
-            <Pressable
-              style={[styles.option, styles.optionDanger]}
-              onPress={onRemove}
-              accessibilityRole="button"
-              accessibilityLabel="Remove selected photo">
-              <View style={[styles.optionIcon, styles.optionIconDanger]}>
-                <Icon.Close size={18} color={COLORS.destructive} />
-              </View>
-              <Typography
-                fixed
-                size={15}
-                fFamily="interSemiBold600"
-                color={COLORS.destructive}
-                style={styles.optionLabel}>
-                Remove selected photo
-              </Typography>
-            </Pressable>
-          ) : null}
-
-          <Pressable style={styles.cancel} onPress={onClose}>
-            <Typography
-              fixed
-              size={15}
-              fFamily="interSemiBold600"
-              color={COLORS.mute}
-              textAlign="center">
-              Cancel
-            </Typography>
-          </Pressable>
-        </Pressable>
+      onClose={onClose}
+      overline="Profile photo"
+      title="Update photo"
+      footer={
+        <Button
+          type="ghost"
+          label="Cancel"
+          onPress={onClose}
+          textColor={COLORS.mute}
+        />
+      }
+    >
+      <Pressable
+        style={({ pressed }) => [styles.option, pressed && styles.pressed]}
+        onPress={onChooseGallery}
+        accessibilityRole="button"
+        accessibilityLabel="Choose from gallery"
+      >
+        <View style={styles.optionIcon}>
+          <Icon.Camera size={18} color={COLORS.primary} />
+        </View>
+        <Typography
+          role="titleM"
+          color={COLORS.foreground}
+          style={styles.label}
+        >
+          Choose from gallery
+        </Typography>
+        <Icon.Chevron size={18} color={COLORS.mute} />
       </Pressable>
-    </Modal>
+
+      {canRemove ? (
+        <Pressable
+          style={({ pressed }) => [
+            styles.option,
+            styles.optionDanger,
+            pressed && styles.pressed,
+          ]}
+          onPress={onRemove}
+          accessibilityRole="button"
+          accessibilityLabel="Remove selected photo"
+        >
+          <View style={[styles.optionIcon, styles.optionIconDanger]}>
+            <Icon.Close size={18} color={COLORS.destructive} />
+          </View>
+          <Typography
+            role="titleM"
+            color={COLORS.destructive}
+            style={styles.label}
+          >
+            Remove selected photo
+          </Typography>
+        </Pressable>
+      ) : null}
+    </BottomSheet>
   );
 };
 
 export default ProfilePhotoSheet;
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    justifyContent: 'flex-end',
-  },
-  sheet: {
-    backgroundColor: COLORS.elevated,
-    borderTopLeftRadius: RADIUS.xl,
-    borderTopRightRadius: RADIUS.xl,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-    paddingHorizontal: 20,
-    paddingTop: 12,
-  },
-  handle: {
-    width: 48,
-    height: 4,
-    borderRadius: RADIUS.full,
-    backgroundColor: COLORS.border,
-    alignSelf: 'center',
-    marginBottom: 16,
-  },
-  track: { letterSpacing: 0.88 },
   option: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     paddingVertical: 14,
-    paddingHorizontal: 12,
-    borderRadius: RADIUS.md,
+    paddingHorizontal: 14,
+    borderRadius: RADIUS.lg,
     backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: COLORS.hairline,
     marginBottom: 10,
   },
   optionDanger: {
-    borderColor: 'rgba(229,72,77,0.35)',
-    backgroundColor: 'rgba(229,72,77,0.06)',
+    borderColor: COLORS.destructiveSoft,
+    backgroundColor: COLORS.destructiveSoft,
+  },
+  pressed: {
+    opacity: 0.75,
   },
   optionIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: RADIUS.sm,
-    backgroundColor: COLORS.elevated,
+    width: 38,
+    height: 38,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.surfaceRaised,
+    borderWidth: 1,
+    borderColor: COLORS.hairline,
     alignItems: 'center',
     justifyContent: 'center',
   },
   optionIconDanger: {
-    backgroundColor: 'rgba(229,72,77,0.12)',
+    backgroundColor: COLORS.destructiveSoft,
+    borderColor: COLORS.destructive,
   },
-  optionLabel: { flex: 1 },
-  cancel: {
-    marginTop: 4,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
+  label: { flex: 1 },
 });

@@ -17,7 +17,6 @@ import {
   SettingsScreen,
   SubscriptionScreen,
   ProfileScreen,
-  ProfileDetailsScreen,
   EducationsScreen,
 } from '../screens';
 import TabNavigator from './TabNavigator';
@@ -60,7 +59,6 @@ const StackNavigator = () => {
       <Stack.Screen name="SettingsScreen" component={SettingsScreen} />
       <Stack.Screen name="SubscriptionScreen" component={SubscriptionScreen} />
       <Stack.Screen name="ProfileScreen" component={ProfileScreen} />
-      <Stack.Screen name="ProfileDetailsScreen" component={ProfileDetailsScreen} />
       <Stack.Screen name="EducationsScreen" component={EducationsScreen} />
     </Stack.Navigator>
   );

@@ -11,27 +11,28 @@ import { SafeAreaWrapper, Typography } from '../../atomComponents';
 import { Button, AppLogo } from '../../components';
 import {
   Avatar,
+  Badge,
   ConnectRequestModal,
+  EmptyState,
   Icon,
-  Overline,
+  IconButton,
+  SectionHeader,
+  Surface,
 } from '../../components/slife';
 import { COLORS, RADIUS } from '../../globalStyle/Theme';
 import { useCustomQuery } from '../../query/useCustomQuery';
 import { getMemberMatches, getMembers } from '../../api/memberService';
-import {
-  connectionCtaLabel,
-  mapMemberCard,
-} from '../../helpers/memberMapper';
+import { connectionCtaLabel, mapMemberCard } from '../../helpers/memberMapper';
 import { showMessage } from '../../utils';
 import { getNotifications } from '../../api/notificationService';
 import { NOTIFICATIONS_QUERY_KEY } from '../../helpers/notificationHelpers';
+import { useTabBarInset } from '../../navigation/tabBarMetrics';
+import { BRAND } from '../../constants';
 
 const HomeScreen = ({ navigation }) => {
+  const tabInset = useTabBarInset();
   const [requestFor, setRequestFor] = useState(null);
-  const {
-    data: matchesRes,
-    isLoading: matchesLoading,
-  } = useCustomQuery({
+  const { data: matchesRes, isLoading: matchesLoading } = useCustomQuery({
     queryKey: ['memberMatches', { limit: 8 }],
     queryFn: () => getMemberMatches({ limit: 8 }),
   });
@@ -91,141 +92,139 @@ const HomeScreen = ({ navigation }) => {
     <SafeAreaWrapper edges={['top']} bgColor={COLORS.background}>
       <View style={styles.header}>
         <View style={styles.brand}>
-          <AppLogo size={32} />
-          <Typography
-            fixed
-            size={16}
-            fFamily="spaceGroteskBold700"
-            color={COLORS.foreground}>
-            S-Life
+          <AppLogo size={30} />
+          <Typography role="displayS" color={COLORS.foreground}>
+            {BRAND.name}
           </Typography>
         </View>
         <View style={styles.headerActions}>
-          <Pressable onPress={() => navigation.navigate('DiscoverTab')} hitSlop={8}>
-            <Icon.Search size={20} color={COLORS.foreground} />
-          </Pressable>
-          <Pressable
+          <IconButton
+            icon={Icon.Search}
+            variant="filled"
+            accessibilityLabel="Discover"
+            onPress={() => navigation.navigate('DiscoverTab')}
+          />
+          <IconButton
+            icon={Icon.Bell}
+            variant="filled"
+            accessibilityLabel="Notifications"
+            badge={unreadNotifications > 0 ? unreadNotifications : undefined}
             onPress={() =>
               navigation.getParent()?.navigate('NotificationsScreen')
             }
-            hitSlop={8}
-            style={styles.bell}>
-            <Icon.Bell size={20} color={COLORS.foreground} />
-            {unreadNotifications > 0 && (
-              <View style={styles.badge}>
-                <Typography
-                  fixed
-                  size={9}
-                  fFamily="interBold700"
-                  color={COLORS.primaryForeground}>
-                  {unreadNotifications > 99 ? '99+' : unreadNotifications}
-                </Typography>
-              </View>
-            )}
-          </Pressable>
+          />
         </View>
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scroll}>
-        <View style={styles.sectionHead}>
-          <View>
-            <Overline>Recommended for you</Overline>
-            <View style={styles.titleRow}>
-              <Icon.Sparkle size={20} color={COLORS.primary} />
-              <Typography
-                fixed
-                size={20}
-                fFamily="spaceGroteskBold700"
-                color={COLORS.foreground}>
-                Curated Matches
+        contentContainerStyle={[styles.scroll, { paddingBottom: tabInset }]}
+      >
+        <SectionHeader
+          size="lg"
+          overline="Recommended for you"
+          title="Curated Matches"
+          style={styles.sectionHead}
+          action={
+            <Pressable
+              onPress={() => navigation.navigate('DiscoverTab')}
+              hitSlop={8}
+            >
+              <Typography role="label" color={COLORS.primary}>
+                See all
               </Typography>
-            </View>
-          </View>
-          <Pressable onPress={() => navigation.navigate('DiscoverTab')}>
-            <Typography
-              fixed
-              size={11}
-              fFamily="interSemiBold600"
-              color={COLORS.primary}
-              textTransform="uppercase"
-              style={styles.track}>
-              See all
-            </Typography>
-          </Pressable>
-        </View>
+            </Pressable>
+          }
+        />
 
         {matchesLoading ? (
           <ActivityIndicator color={COLORS.primary} style={styles.loader} />
         ) : matches.length === 0 ? (
-          <View style={styles.emptyMatch}>
-            <Typography fixed size={13} color={COLORS.mute} LineHeight={20}>
+          <Surface variant="flat" style={styles.emptyCard}>
+            <Typography role="bodyS" color={COLORS.mute}>
               No recommended matches yet. Complete your professional role and
               interests in onboarding to improve matching.
             </Typography>
-          </View>
+          </Surface>
         ) : (
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.carousel}>
+            contentContainerStyle={styles.carousel}
+          >
             {matches.map(p => (
-              <Pressable
+              <Surface
                 key={p.id}
+                variant="raised"
+                radius={RADIUS.xl}
+                sheen
+                onPress={() => openProfile(p)}
                 style={styles.matchCard}
-                onPress={() => openProfile(p)}>
+              >
                 <View style={styles.matchInner}>
                   <Avatar src={p.avatar} size={56} tier={p.tier} />
                   <View style={styles.matchCopy}>
                     <Typography
-                      fixed
-                      size={15}
-                      fFamily="interSemiBold600"
+                      role="titleM"
                       color={COLORS.foreground}
-                      numberOfLines={1}>
+                      numberOfLines={1}
+                    >
                       {p.name}
                     </Typography>
                     <Typography
-                      fixed
-                      size={12}
+                      role="caption"
                       color={COLORS.body}
-                      numberOfLines={1}>
+                      numberOfLines={1}
+                      mT={2}
+                    >
                       {p.headline || 'Professional'}
                     </Typography>
-                    {p.score != null && (
-                      <Typography fixed size={11} color={COLORS.mute} mT={4}>
-                        Match score {p.score}
-                      </Typography>
-                    )}
                   </View>
                 </View>
-              </Pressable>
+                {p.score != null && (
+                  <View style={styles.matchFooter}>
+                    <Badge
+                      tone="gold"
+                      variant="soft"
+                      size="sm"
+                      icon={<Icon.Sparkle size={11} color={COLORS.gold} />}
+                      label={`Match ${p.score}`}
+                    />
+                    {p.sameRole ? (
+                      <Badge size="sm" tone="neutral" label="Same role" />
+                    ) : null}
+                  </View>
+                )}
+              </Surface>
             ))}
           </ScrollView>
         )}
 
-        <View style={styles.feedHead}>
-          <Overline>The Circle</Overline>
-          <Typography
-            fixed
-            size={20}
-            fFamily="spaceGroteskBold700"
-            color={COLORS.foreground}
-            mT={4}>
-            Members you should know
-          </Typography>
-        </View>
+        <SectionHeader
+          size="lg"
+          overline="The Circle"
+          title="Members you should know"
+          style={styles.feedHead}
+        />
 
         {membersLoading ? (
           <ActivityIndicator color={COLORS.primary} style={styles.loader} />
         ) : members.length === 0 ? (
-          <View style={styles.emptyMatch}>
-            <Typography fixed size={13} color={COLORS.mute}>
-              No members available yet.
-            </Typography>
-            <Button label="Refresh" onPress={() => refetchMembers()} mt={12} />
-          </View>
+          <EmptyState
+            compact
+            icon={Icon.Users}
+            title="No members yet"
+            body="New members appear here as they are verified."
+            action={
+              <Button
+                type="outline"
+                size="sm"
+                full={false}
+                label="Refresh"
+                onPress={() => refetchMembers()}
+              />
+            }
+          />
         ) : (
           members.map(p => {
             const label = connectionCtaLabel(p.connection);
@@ -233,27 +232,30 @@ const HomeScreen = ({ navigation }) => {
               p.connection?.status === 'pending' ||
               p.connection?.status === 'accepted';
             return (
-              <View key={p.id} style={styles.feedCard}>
-                <View style={styles.matchInner}>
+              <Surface key={p.id} variant="raised" style={styles.feedCard}>
+                <Pressable
+                  style={styles.matchInner}
+                  onPress={() => openProfile(p)}
+                >
                   <Avatar src={p.avatar} size={56} tier={p.tier} />
                   <View style={styles.matchCopy}>
                     <Typography
-                      fixed
-                      size={15}
-                      fFamily="interSemiBold600"
+                      role="titleM"
                       color={COLORS.foreground}
-                      numberOfLines={1}>
+                      numberOfLines={1}
+                    >
                       {p.name}
                     </Typography>
                     <Typography
-                      fixed
-                      size={13}
+                      role="caption"
                       color={COLORS.body}
-                      numberOfLines={1}>
+                      numberOfLines={1}
+                      mT={2}
+                    >
                       {p.headline || p.location || 'Professional'}
                     </Typography>
                   </View>
-                </View>
+                </Pressable>
                 <View style={styles.ctaRow}>
                   <View style={styles.ctaCol}>
                     <Button
@@ -270,7 +272,7 @@ const HomeScreen = ({ navigation }) => {
                     />
                   </View>
                 </View>
-              </View>
+              </Surface>
             );
           })
         )}
@@ -292,97 +294,63 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    height: 64,
+    minHeight: 64,
     paddingHorizontal: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    paddingVertical: 8,
   },
   brand: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
   },
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16,
-  },
-  bell: { position: 'relative' },
-  badge: {
-    position: 'absolute',
-    top: -4,
-    right: -6,
-    minWidth: 16,
-    height: 16,
-    paddingHorizontal: 4,
-    borderRadius: 8,
-    backgroundColor: COLORS.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
+    gap: 10,
   },
   scroll: { paddingBottom: 32 },
   sectionHead: {
     paddingHorizontal: 20,
-    paddingTop: 24,
-    paddingBottom: 16,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
+    paddingTop: 16,
   },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 4,
+  feedHead: {
+    paddingHorizontal: 20,
+    marginTop: 28,
   },
-  track: { letterSpacing: 0.88 },
   loader: { marginVertical: 20 },
-  emptyMatch: {
+  emptyCard: {
     marginHorizontal: 20,
     marginBottom: 8,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.surface,
   },
   carousel: {
     paddingHorizontal: 20,
     gap: 12,
-    paddingBottom: 8,
+    paddingBottom: 12,
+    paddingTop: 4,
   },
   matchCard: {
     width: 260,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
-    padding: 16,
   },
   matchInner: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     gap: 12,
   },
   matchCopy: { flex: 1, minWidth: 0 },
-  feedHead: {
-    paddingHorizontal: 20,
-    marginTop: 16,
-    marginBottom: 16,
+  matchFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 14,
   },
   feedCard: {
     marginHorizontal: 20,
     marginBottom: 12,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
-    padding: 16,
   },
   ctaRow: {
     marginTop: 16,
     flexDirection: 'row',
-    gap: 8,
+    gap: 10,
   },
   ctaCol: { flex: 1 },
 });

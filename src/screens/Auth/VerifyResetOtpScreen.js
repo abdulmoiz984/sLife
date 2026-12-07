@@ -1,8 +1,18 @@
 import React from 'react';
-import { ScrollView, StyleSheet, View, Keyboard, Pressable } from 'react-native';
+import {
+  ScrollView,
+  StyleSheet,
+  View,
+  Keyboard,
+  Pressable,
+} from 'react-native';
 import * as Yup from 'yup';
 //------------------
-import { FormController, SafeAreaWrapper, Typography } from '../../atomComponents';
+import {
+  FormController,
+  SafeAreaWrapper,
+  Typography,
+} from '../../atomComponents';
 import {
   Button,
   AppLogo,
@@ -48,18 +58,19 @@ const VerifyResetOtpScreen = ({ navigation, route }) => {
     },
   });
 
-  const { mutateAsync: requestResend, isPending: resending } = useCustomMutation({
-    mutationFn: forgotPassword,
-    onSuccess: response => {
-      startCooldown();
-      showMessage({
-        type: 'success',
-        message:
-          response?.message ||
-          'If an account exists with that email, a password reset OTP has been sent.',
-      });
-    },
-  });
+  const { mutateAsync: requestResend, isPending: resending } =
+    useCustomMutation({
+      mutationFn: forgotPassword,
+      onSuccess: response => {
+        startCooldown();
+        showMessage({
+          type: 'success',
+          message:
+            response?.message ||
+            'If an account exists with that email, a password reset OTP has been sent.',
+        });
+      },
+    });
 
   const handleVerify = (values, { setErrors }) => {
     Keyboard.dismiss();
@@ -83,7 +94,10 @@ const VerifyResetOtpScreen = ({ navigation, route }) => {
       return;
     }
     if (!email) {
-      showMessage({ type: 'danger', message: 'Email is required to resend OTP.' });
+      showMessage({
+        type: 'danger',
+        message: 'Email is required to resend OTP.',
+      });
       return;
     }
     requestResend({ email }).catch(err => {
@@ -99,31 +113,30 @@ const VerifyResetOtpScreen = ({ navigation, route }) => {
       <ScrollView
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}>
+        showsVerticalScrollIndicator={false}
+      >
         <AuthBackLink onPress={() => navigation.goBack()} />
 
         <View style={styles.logoWrap}>
-          <AppLogo size={72} />
+          <AppLogo size={64} />
         </View>
 
         <Overline textAlign="center">Account recovery</Overline>
         <Typography
-          fixed
-          fFamily="spaceGroteskBold700"
-          size={28}
+          role="displayL"
           color={COLORS.foreground}
           textAlign="center"
-          mT={8}>
+          mT={8}
+        >
           Enter OTP.
         </Typography>
         <Typography
-          fixed
-          size={14}
+          role="bodyS"
           color={COLORS.body}
           textAlign="center"
-          mT={12}
-          LineHeight={20}
-          style={styles.sub}>
+          mT={10}
+          style={styles.sub}
+        >
           Enter the 6-digit code sent to {email || 'your email'}. It expires in
           10 minutes.
         </Typography>
@@ -131,14 +144,17 @@ const VerifyResetOtpScreen = ({ navigation, route }) => {
         <FormController
           initialValues={{ otp: '' }}
           validationSchema={OtpOnlySchema}
-          onSubmit={handleVerify}>
+          onSubmit={handleVerify}
+        >
           {({ handleSubmit, handleChange, handleBlur, values, errors }) => (
             <View style={styles.form}>
               <TextField
                 label="OTP"
                 value={values.otp}
                 onChangeText={text =>
-                  handleChange('otp')(String(text).replace(/\D/g, '').slice(0, 6))
+                  handleChange('otp')(
+                    String(text).replace(/\D/g, '').slice(0, 6),
+                  )
                 }
                 onBlur={handleBlur('otp')}
                 error={errors.otp}
@@ -146,30 +162,26 @@ const VerifyResetOtpScreen = ({ navigation, route }) => {
                 keyboardType="number-pad"
                 maxLength={6}
                 autoCapitalize="none"
+                inputStyle={styles.otpInput}
               />
-              <Button
-                label="Verify OTP"
-                onPress={handleSubmit}
-              />
+              <Button label="Verify OTP" size="lg" onPress={handleSubmit} />
               <Pressable
                 onPress={handleResend}
                 disabled={isCoolingDown || resending}
-                style={styles.resend}>
+                style={styles.resend}
+              >
                 <Typography
-                  fixed
-                  size={12}
-                  fFamily="interSemiBold600"
+                  role="label"
                   color={
                     isCoolingDown || resending ? COLORS.mute : COLORS.primary
                   }
                   textAlign="center"
-                  textTransform="uppercase"
-                  style={styles.track}>
+                >
                   {resending
                     ? 'Sending…'
                     : isCoolingDown
-                      ? `Resend in ${secondsLeft}s`
-                      : 'Resend OTP'}
+                    ? `Resend in ${secondsLeft}s`
+                    : 'Resend OTP'}
                 </Typography>
               </Pressable>
             </View>
@@ -193,20 +205,21 @@ const styles = StyleSheet.create({
   logoWrap: {
     alignItems: 'center',
     paddingTop: 16,
-    paddingBottom: 24,
+    paddingBottom: 28,
   },
   sub: {
     maxWidth: 320,
     alignSelf: 'center',
   },
   form: {
-    marginTop: 40,
+    marginTop: 36,
+  },
+  otpInput: {
+    fontSize: 22,
+    letterSpacing: 8,
   },
   resend: {
     marginTop: 20,
     paddingVertical: 8,
-  },
-  track: {
-    letterSpacing: 0.72,
   },
 });

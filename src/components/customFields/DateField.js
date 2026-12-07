@@ -1,15 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import {
-  View,
-  Pressable,
-  Platform,
-  Modal,
-  StyleSheet,
-} from 'react-native';
+import { View, Pressable, Platform, StyleSheet } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 //------------------
 import { Typography } from '../../atomComponents';
 import InputLabel from '../customFields/InputLabel';
+import BottomSheet from '../slife/BottomSheet';
+import Icon from '../slife/Icon';
 import { COLORS, RADIUS } from '../../globalStyle/Theme';
 
 const toYmd = date => {
@@ -112,20 +108,26 @@ const DateField = ({
       <Pressable
         disabled={disabled}
         onPress={() => setOpen(true)}
-        style={[
+        style={({ pressed }) => [
           styles.field,
+          open && styles.fieldOpen,
           error && styles.fieldError,
           disabled && styles.disabled,
-        ]}>
+          pressed && !disabled && styles.pressed,
+        ]}
+      >
         <Typography
           fixed
           size={15}
-          color={value ? COLORS.foreground : COLORS.mute}>
+          color={value ? COLORS.foreground : COLORS.mute}
+          style={styles.valueText}
+        >
           {value || placeholder}
         </Typography>
+        <Icon.Calendar size={18} color={value ? COLORS.body : COLORS.mute} />
       </Pressable>
       {!!error && (
-        <Typography fixed size={12} color={COLORS.destructive} mT={4}>
+        <Typography role="caption" color={COLORS.destructive} mT={6}>
           {error}
         </Typography>
       )}
@@ -142,50 +144,30 @@ const DateField = ({
       )}
 
       {Platform.OS === 'ios' && (
-        <Modal
+        <BottomSheet
           visible={open}
-          transparent
-          animationType="slide"
-          onRequestClose={() => setOpen(false)}>
-          <View style={styles.backdrop}>
-            <Pressable style={styles.backdropTap} onPress={() => setOpen(false)} />
-            <View style={styles.sheet}>
-              <View style={styles.sheetHeader}>
-                <Pressable onPress={() => setOpen(false)} hitSlop={8}>
-                  <Typography fixed size={15} color={COLORS.mute}>
-                    Cancel
-                  </Typography>
-                </Pressable>
-                <Typography
-                  fixed
-                  size={16}
-                  fFamily="interSemiBold600"
-                  color={COLORS.foreground}>
-                  Select date
-                </Typography>
-                <Pressable onPress={() => setOpen(false)} hitSlop={8}>
-                  <Typography
-                    fixed
-                    size={15}
-                    fFamily="interSemiBold600"
-                    color={COLORS.primary}>
-                    Done
-                  </Typography>
-                </Pressable>
-              </View>
-              <DateTimePicker
-                value={selected}
-                mode="date"
-                display="spinner"
-                themeVariant="dark"
-                onChange={onIosChange}
-                maximumDate={safeMax}
-                minimumDate={safeMin}
-                style={styles.iosPicker}
-              />
-            </View>
-          </View>
-        </Modal>
+          onClose={() => setOpen(false)}
+          overline="Date"
+          title={label || 'Select date'}
+          headerRight={
+            <Pressable onPress={() => setOpen(false)} hitSlop={8}>
+              <Typography role="label" color={COLORS.primary}>
+                Done
+              </Typography>
+            </Pressable>
+          }
+        >
+          <DateTimePicker
+            value={selected}
+            mode="date"
+            display="spinner"
+            themeVariant="dark"
+            onChange={onIosChange}
+            maximumDate={safeMax}
+            minimumDate={safeMin}
+            style={styles.iosPicker}
+          />
+        </BottomSheet>
       )}
     </View>
   );
@@ -198,44 +180,31 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   field: {
-    minHeight: 52,
+    minHeight: 54,
+    flexDirection: 'row',
+    alignItems: 'center',
     borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
+    borderColor: COLORS.hairline,
+    borderRadius: RADIUS.input,
     backgroundColor: COLORS.surface,
-    paddingHorizontal: 14,
-    justifyContent: 'center',
+    paddingHorizontal: 16,
+    gap: 10,
+  },
+  fieldOpen: {
+    borderColor: COLORS.primary,
   },
   fieldError: {
     borderColor: COLORS.destructive,
+    backgroundColor: COLORS.destructiveSoft,
   },
   disabled: {
     opacity: 0.5,
   },
-  backdrop: {
+  pressed: {
+    opacity: 0.8,
+  },
+  valueText: {
     flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: 'rgba(0,0,0,0.55)',
-  },
-  backdropTap: {
-    flex: 1,
-  },
-  sheet: {
-    backgroundColor: COLORS.elevated,
-    borderTopLeftRadius: RADIUS.xl,
-    borderTopRightRadius: RADIUS.xl,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-    paddingBottom: 24,
-  },
-  sheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
   },
   iosPicker: {
     alignSelf: 'center',

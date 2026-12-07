@@ -8,16 +8,23 @@ import {
   Alert,
 } from 'react-native';
 //------------------
-import { SafeAreaWrapper, Typography } from '../../atomComponents';
-import { TextField, ScreenOverlayLoader } from '../../components';
-import { Avatar, Icon, TopBar } from '../../components/slife';
-import { COLORS, RADIUS } from '../../globalStyle/Theme';
+import { SafeAreaWrapper } from '../../atomComponents';
+import { Button, TextField, ScreenOverlayLoader } from '../../components';
+import {
+  Avatar,
+  Badge,
+  EmptyState,
+  Icon,
+  IconButton,
+  ListRow,
+  SegmentedControl,
+  Surface,
+  TopBar,
+} from '../../components/slife';
+import { COLORS } from '../../globalStyle/Theme';
 import { useCustomQuery } from '../../query/useCustomQuery';
 import { useCustomMutation } from '../../query/useCustomMutation';
-import {
-  getConnections,
-  removeConnection,
-} from '../../api/connectionService';
+import { getConnections, removeConnection } from '../../api/connectionService';
 import {
   invalidateConnectionQueries,
   mapConnectionRow,
@@ -25,8 +32,15 @@ import {
 import { showMessage } from '../../utils';
 import { useSubscriptionMe } from '../../hooks/useSubscriptionMe';
 import { navigateToChat } from '../../navigation/NavigationService';
+import { useTabBarInset } from '../../navigation/tabBarMetrics';
+
+const SORT_OPTIONS = [
+  { id: 'recent', label: 'Recently connected' },
+  { id: 'alpha', label: 'A – Z' },
+];
 
 const ConnectionsScreen = ({ navigation }) => {
+  const tabInset = useTabBarInset();
   const [sort, setSort] = useState('recent');
   const [q, setQ] = useState('');
   const { isSubscribed } = useSubscriptionMe();
@@ -56,9 +70,7 @@ const ConnectionsScreen = ({ navigation }) => {
       );
     }
     if (sort === 'alpha') {
-      list = [...list].sort((a, b) =>
-        a.other.name.localeCompare(b.other.name),
-      );
+      list = [...list].sort((a, b) => a.other.name.localeCompare(b.other.name));
     }
     return list;
   }, [data, q, sort]);
@@ -75,29 +87,24 @@ const ConnectionsScreen = ({ navigation }) => {
   });
 
   const confirmDisconnect = row => {
-    Alert.alert(
-      'Remove connection',
-      `Disconnect from ${row.other.name}?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Remove',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await disconnect(row.id);
-            } catch (err) {
-              showMessage({
-                type: 'danger',
-                message:
-                  err?.response?.data?.message ||
-                  'Could not remove connection.',
-              });
-            }
-          },
+    Alert.alert('Remove connection', `Disconnect from ${row.other.name}?`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await disconnect(row.id);
+          } catch (err) {
+            showMessage({
+              type: 'danger',
+              message:
+                err?.response?.data?.message || 'Could not remove connection.',
+            });
+          }
         },
-      ],
-    );
+      },
+    ]);
   };
 
   const openProfile = person => {
@@ -114,139 +121,117 @@ const ConnectionsScreen = ({ navigation }) => {
         title="Connections"
         right={
           <Pressable
-            onPress={() => navigation.getParent()?.navigate('RequestsScreen')}>
-            <Typography
-              fixed
-              size={11}
-              fFamily="interSemiBold600"
-              color={COLORS.primary}
-              textTransform="uppercase"
-              style={styles.track}>
-              Requests{incomingCount ? ` (${incomingCount})` : ''}
-            </Typography>
+            onPress={() => navigation.getParent()?.navigate('RequestsScreen')}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Requests"
+          >
+            <Badge
+              tone="primary"
+              variant={incomingCount ? 'solid' : 'soft'}
+              label={`Requests${incomingCount ? ` · ${incomingCount}` : ''}`}
+            />
           </Pressable>
         }
       />
       <ScrollView
-        contentContainerStyle={styles.body}
+        contentContainerStyle={[styles.body, { paddingBottom: tabInset }]}
         keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}>
+        showsVerticalScrollIndicator={false}
+      >
         <TextField
           placeholder="Search your connections"
           value={q}
           onChangeText={setQ}
           mB={16}
+          leftIcon={<Icon.Search size={18} color={COLORS.mute} />}
         />
-        <View style={styles.seg}>
-          {[
-            { id: 'recent', label: 'Recently connected' },
-            { id: 'alpha', label: 'A – Z' },
-          ].map(s => (
-            <Pressable
-              key={s.id}
-              onPress={() => setSort(s.id)}
-              style={[styles.segBtn, sort === s.id && styles.segOn]}>
-              <Typography
-                fixed
-                size={11}
-                fFamily="interSemiBold600"
-                color={sort === s.id ? COLORS.primaryForeground : COLORS.mute}
-                textTransform="uppercase"
-                style={styles.trackSmall}>
-                {s.label}
-              </Typography>
-            </Pressable>
-          ))}
-        </View>
+        <SegmentedControl
+          size="sm"
+          options={SORT_OPTIONS}
+          value={sort}
+          onChange={setSort}
+          style={styles.seg}
+        />
 
         {(isLoading || isFetching) && (
           <ActivityIndicator color={COLORS.primary} style={styles.loader} />
         )}
 
         {!isLoading && rows.length === 0 && (
-          <View style={styles.empty}>
-            <Typography fixed size={14} color={COLORS.mute} textAlign="center">
-              No accepted connections yet. Discover professionals and send a
-              request.
-            </Typography>
-            <Pressable
-              onPress={() => navigation.navigate('DiscoverTab')}
-              style={styles.emptyLink}>
-              <Typography
-                fixed
-                size={12}
-                fFamily="interSemiBold600"
-                color={COLORS.primary}
-                textTransform="uppercase">
-                Go to Discover
-              </Typography>
-            </Pressable>
-          </View>
+          <EmptyState
+            icon={Icon.Users}
+            title="No connections yet"
+            body="Discover professionals and send a request to start building your circle."
+            action={
+              <Button
+                type="outline"
+                size="sm"
+                full={false}
+                label="Go to Discover"
+                onPress={() => navigation.navigate('DiscoverTab')}
+              />
+            }
+          />
         )}
 
         {rows.length > 0 && (
-          <View style={styles.list}>
-            {rows.map(row => (
-              <View key={row.id} style={styles.row}>
-                <Pressable onPress={() => openProfile(row.other)}>
-                  <Avatar
-                    src={row.other.avatar}
-                    size={48}
-                    tier={row.other.tier}
-                  />
-                </Pressable>
-                <Pressable
-                  style={styles.copy}
-                  onPress={() => openProfile(row.other)}
-                  onLongPress={() => confirmDisconnect(row)}>
-                  <Typography
-                    fixed
-                    size={14}
-                    fFamily="interSemiBold600"
-                    color={COLORS.foreground}
-                    numberOfLines={1}>
-                    {row.other.name}
-                  </Typography>
-                  <Typography
-                    fixed
-                    size={12}
-                    color={COLORS.body}
-                    numberOfLines={1}>
-                    {row.other.headline || 'Connected'}
-                  </Typography>
-                </Pressable>
-                <Pressable
-                  style={styles.msgBtn}
-                  onPress={() => navigateToChat({ userId: row.other.id })}>
-                  {isSubscribed ? (
-                    <Icon.Message size={16} color={COLORS.primary} />
-                  ) : (
-                    <Icon.Lock size={16} color={COLORS.primary} />
-                  )}
-                </Pressable>
-                <Pressable
-                  style={styles.moreBtn}
-                  disabled={removing}
-                  onPress={() => confirmDisconnect(row)}>
-                  <Icon.Close size={14} color={COLORS.mute} />
-                </Pressable>
-              </View>
+          <Surface variant="outline" padding={false} style={styles.list}>
+            {rows.map((row, index) => (
+              <ListRow
+                key={row.id}
+                divider={index < rows.length - 1}
+                leading={
+                  <Pressable onPress={() => openProfile(row.other)}>
+                    <Avatar
+                      src={row.other.avatar}
+                      size={48}
+                      tier={row.other.tier}
+                    />
+                  </Pressable>
+                }
+                title={row.other.name}
+                subtitle={row.other.headline || 'Connected'}
+                onPress={() => openProfile(row.other)}
+                onLongPress={() => confirmDisconnect(row)}
+                trailing={
+                  <>
+                    <IconButton
+                      icon={isSubscribed ? Icon.Message : Icon.Lock}
+                      variant="outline"
+                      tone="primary"
+                      size={36}
+                      accessibilityLabel="Message"
+                      onPress={() => navigateToChat({ userId: row.other.id })}
+                    />
+                    <IconButton
+                      icon={Icon.Close}
+                      variant="ghost"
+                      tone="muted"
+                      size={32}
+                      accessibilityLabel="Remove connection"
+                      disabled={removing}
+                      onPress={() => confirmDisconnect(row)}
+                    />
+                  </>
+                }
+              />
             ))}
-          </View>
+          </Surface>
         )}
 
         {!isLoading && rows.length > 0 && (
-          <Pressable onPress={() => refetch()} style={styles.refresh}>
-            <Typography
-              fixed
-              size={11}
-              fFamily="interSemiBold600"
-              color={COLORS.mute}
-              textAlign="center"
-              textTransform="uppercase">
-              Refresh
-            </Typography>
-          </Pressable>
+          <View style={styles.refresh}>
+            <Button
+              type="ghost"
+              size="sm"
+              full={false}
+              label="Refresh"
+              textColor={COLORS.mute}
+              icon={<Icon.Refresh size={14} color={COLORS.mute} />}
+              onPress={() => refetch()}
+            />
+          </View>
         )}
       </ScrollView>
       <ScreenOverlayLoader visible={removing} />
@@ -257,58 +242,11 @@ const ConnectionsScreen = ({ navigation }) => {
 export default ConnectionsScreen;
 
 const styles = StyleSheet.create({
-  body: { padding: 20, paddingBottom: 40 },
-  track: { letterSpacing: 0.88 },
-  trackSmall: { letterSpacing: 0.66 },
-  seg: {
-    flexDirection: 'row',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.sm,
-    overflow: 'hidden',
-    alignSelf: 'flex-start',
-    marginBottom: 16,
-  },
-  segBtn: { paddingHorizontal: 12, height: 32, justifyContent: 'center' },
-  segOn: { backgroundColor: COLORS.primary },
+  body: { padding: 20, paddingTop: 8, paddingBottom: 40 },
+  seg: { marginBottom: 16 },
   loader: { marginVertical: 24 },
-  empty: {
-    padding: 24,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.surface,
-  },
-  emptyLink: { marginTop: 16, alignItems: 'center' },
   list: {
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
     overflow: 'hidden',
   },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    padding: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  copy: { flex: 1, minWidth: 0 },
-  msgBtn: {
-    width: 36,
-    height: 36,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  moreBtn: {
-    width: 32,
-    height: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  refresh: { marginTop: 16, paddingVertical: 8 },
+  refresh: { marginTop: 16, alignItems: 'center' },
 });

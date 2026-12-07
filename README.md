@@ -1,97 +1,71 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# S-Life — mobile app
 
-# Getting Started
+S-Life is a members-only professional networking app: verified professionals
+build a profile, get curated matches, discover members by industry and role,
+send connection requests, and message their connections. Membership is sold as
+a subscription managed by the S-Life backend.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+Platforms: iOS (`ios/`) and Android (`android/`). Built with React Native.
 
-## Step 1: Start Metro
+## Project layout
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+| Path | What lives there |
+|------|------------------|
+| `App.js`, `index.js` | App root, providers, push-notification bootstrap |
+| `src/navigation` | Root stack, auth flow, bottom tabs |
+| `src/screens` | Auth, onboarding, profile setup, Home, Discover, Network, Messages, Notifications, Profile, Settings, Subscription |
+| `src/components`, `src/atomComponents` | Shared UI (brand mark, buttons, fields, S-Life design components) |
+| `src/api` | Axios client, endpoint map, per-module services |
+| `src/query`, `src/hooks`, `src/helpers` | React Query wrappers, subscription / chat / notification helpers |
+| `src/constants` | Storage keys, Pusher client config, brand links, profile labels |
+| `src/globalStyle/Theme.js` | Design tokens: colours, radii, spacing, type roles, shadows, gradients, font families |
+| `src/components/slife` | Design primitives (Surface, Badge, IconButton, SegmentedControl, ListRow, EmptyState, SectionHeader, BottomSheet) and S-Life components |
+| `src/navigation/FloatingTabBar.js` | Floating pill tab bar; `useTabBarInset()` gives tab screens their bottom padding |
+| `*.md`, `docs/` | Backend integration notes and release documentation |
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+## Environments
+
+`src/api/endpoints.js` selects the API base URL from `__DEV__`:
+
+- Debug builds use the staging backend.
+- Release builds use the production backend.
+
+Firebase config files, bundle identifiers and signing are per environment. Before
+a store build, confirm the production bundle identifier, the production
+`GoogleService-Info.plist` and the release signing team in Xcode.
+
+## Running locally
 
 ```sh
-# Using npm
+npm install
 npm start
-
-# OR using Yarn
-yarn start
 ```
 
-## Step 2: Build and run your app
-
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
-
-### Android
-
-```sh
-# Using npm
-npm run android
-
-# OR using Yarn
-yarn android
-```
-
-### iOS
-
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
-
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
+iOS (first run, and after native dependency changes):
 
 ```sh
 bundle install
-```
-
-Then, and every time you update your native dependencies, run:
-
-```sh
-bundle exec pod install
-```
-
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
-
-```sh
-# Using npm
+cd ios && bundle exec pod install && cd ..
 npm run ios
-
-# OR using Yarn
-yarn ios
 ```
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
+Android:
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
+```sh
+npm run android:fresh
+```
 
-## Step 3: Modify your app
+## Checks
 
-Now that you have successfully run the app, let's make changes!
+```sh
+npm run lint
+npm test
+```
 
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
+## Store release notes
 
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
-
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+- iOS App Review history and the remediation checklist for the Guideline 4.3(a)
+  rejection live in `docs/app-store-4.3a-remediation.md`. Read it before every
+  App Store submission.
+- Subscription, chat and push integration contracts are documented in the
+  `mobile-*.md` files at the repository root.

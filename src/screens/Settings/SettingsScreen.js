@@ -1,11 +1,20 @@
 import React, { useMemo, useState } from 'react';
-import { View, ScrollView, Pressable, StyleSheet, Alert } from 'react-native';
+import { View, ScrollView, StyleSheet, Alert, Linking } from 'react-native';
 import { useDispatch } from 'react-redux';
 //------------------
 import { SafeAreaWrapper, Typography } from '../../atomComponents';
-import { ScreenOverlayLoader } from '../../components';
-import { Icon, TopBar } from '../../components/slife';
+import { AppLogo, ScreenOverlayLoader } from '../../components';
+import {
+  Badge,
+  Icon,
+  ListRow,
+  Overline,
+  SectionHeader,
+  Surface,
+  TopBar,
+} from '../../components/slife';
 import { COLORS } from '../../globalStyle/Theme';
+import { BRAND } from '../../constants';
 import { logout, deleteAccount } from '../../api/authService';
 import { handleLogout } from '../../redux/slices/appSlice';
 import { queryClient } from '../../api/api';
@@ -29,25 +38,39 @@ const SettingsScreen = ({ navigation }) => {
       {
         label: 'Account',
         items: [
-          { label: 'Edit Profile', to: 'ProfileSetupScreen' },
-          { label: 'Education', to: 'EducationsScreen' },
+          { label: 'Edit Profile', to: 'ProfileSetupScreen', icon: Icon.User },
+          { label: 'Education', to: 'EducationsScreen', icon: Icon.Doc },
         ],
       },
       // Hidden entirely when GET /config → subscription_enabled is false.
       ...(subscriptionEnabled
         ? [
-          {
-            label: 'Membership',
-            items: [
-              {
-                label: 'Subscription & Billing',
-                hint: subscriptionSettingsHint(subscription),
-                to: 'SubscriptionScreen',
-              },
-            ],
-          },
-        ]
+            {
+              label: 'Membership',
+              items: [
+                {
+                  label: 'Subscription & Billing',
+                  hint: subscriptionSettingsHint(subscription),
+                  to: 'SubscriptionScreen',
+                  icon: Icon.CreditCard,
+                },
+              ],
+            },
+          ]
         : []),
+      {
+        label: `About ${BRAND.name}`,
+        items: [
+          { label: 'Website', url: BRAND.websiteUrl, icon: Icon.Globe },
+          { label: 'Terms of Use', url: BRAND.termsUrl, icon: Icon.Doc },
+          { label: 'Privacy Policy', url: BRAND.privacyUrl, icon: Icon.Shield },
+          {
+            label: `Contact ${BRAND.name}`,
+            url: BRAND.contactUrl,
+            icon: Icon.Message,
+          },
+        ],
+      },
       {
         label: '',
         items: [
@@ -131,8 +154,20 @@ const SettingsScreen = ({ navigation }) => {
       confirmDeleteAccount();
       return;
     }
+    if (item.url) {
+      Linking.openURL(item.url).catch(() =>
+        showMessage({ type: 'danger', message: 'Could not open this link.' }),
+      );
+      return;
+    }
     if (!item.to) return;
     navigation.navigate(item.to);
+  };
+
+  const rowLabel = it => {
+    if (it.action === 'logout' && loggingOut) return 'Logging out…';
+    if (it.action === 'delete' && deleting) return 'Deleting account…';
+    return it.label;
   };
 
   return (
@@ -144,65 +179,59 @@ const SettingsScreen = ({ navigation }) => {
       />
       <ScrollView
         contentContainerStyle={styles.body}
-        showsVerticalScrollIndicator={false}>
+        showsVerticalScrollIndicator={false}
+      >
         {sections.map((s, i) => (
           <View key={i} style={styles.section}>
-            {!!s.label && (
-              <Typography
-                fixed
-                size={11}
-                fFamily="interSemiBold600"
-                color={COLORS.mute}
-                textTransform="uppercase"
-                style={styles.group}>
-                {s.label}
-              </Typography>
-            )}
-            <View style={styles.list}>
-              {s.items.map(it => (
-                <Pressable
-                  key={it.label}
-                  onPress={() => onItem(it)}
-                  disabled={!!it.action && busy}
-                  style={styles.row}>
-                  <Typography
-                    fixed
-                    size={14}
-                    fFamily="interMedium500"
-                    color={it.danger ? COLORS.destructive : COLORS.foreground}>
-                    {it.action === 'logout' && loggingOut
-                      ? 'Logging out…'
-                      : it.action === 'delete' && deleting
-                        ? 'Deleting account…'
-                        : it.label}
-                  </Typography>
-                  <View style={styles.right}>
-                    {!!it.hint && (
-                      <Typography
-                        fixed
-                        size={11}
-                        color={COLORS.mute}
-                        textTransform="uppercase"
-                        style={styles.hint}>
-                        {it.hint}
-                      </Typography>
-                    )}
-                    {!it.danger && <Icon.Chevron size={16} color={COLORS.mute} />}
-                  </View>
-                </Pressable>
-              ))}
-            </View>
+            {!!s.label && <SectionHeader size="sm" title={s.label} mB={8} />}
+            <Surface variant="outline" padding={false} style={styles.list}>
+              {s.items.map((it, index) => {
+                const IconComponent = it.icon;
+                return (
+                  <ListRow
+                    key={it.label}
+                    divider={index < s.items.length - 1}
+                    title={rowLabel(it)}
+                    danger={it.danger}
+                    disabled={!!it.action && busy}
+                    onPress={() => onItem(it)}
+                    leading={
+                      IconComponent ? (
+                        <View style={styles.rowIcon}>
+                          <IconComponent size={17} color={COLORS.body} />
+                        </View>
+                      ) : null
+                    }
+                    trailing={
+                      <>
+                        {!!it.hint && (
+                          <Badge size="sm" tone="neutral" label={it.hint} />
+                        )}
+                        {!it.danger && (
+                          <Icon.Chevron size={16} color={COLORS.mute} />
+                        )}
+                      </>
+                    }
+                  />
+                );
+              })}
+            </Surface>
           </View>
         ))}
-        <Typography
-          fixed
-          size={11}
-          color={COLORS.mute}
-          textAlign="center"
-          mT={32}
-          mB={24}>
-          S-Life · Version 1.0
-        </Typography>
+        <View style={styles.footer}>
+          <AppLogo size={28} />
+          <Overline color={COLORS.textTertiary} textAlign="center" mT={10}>
+            {BRAND.name} · {BRAND.tagline}
+          </Overline>
+          <Typography
+            role="micro"
+            color={COLORS.mute}
+            textAlign="center"
+            mT={6}
+          >
+            Version 1.0
+          </Typography>
+        </View>
       </ScrollView>
       <ScreenOverlayLoader visible={busy} />
     </SafeAreaWrapper>
@@ -212,19 +241,22 @@ const SettingsScreen = ({ navigation }) => {
 export default SettingsScreen;
 
 const styles = StyleSheet.create({
-  body: { paddingTop: 8, paddingBottom: 32 },
-  section: { marginTop: 24 },
-  group: { paddingHorizontal: 20, paddingBottom: 8, letterSpacing: 1.54 },
-  list: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: COLORS.border },
-  row: {
-    flexDirection: 'row',
+  body: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 },
+  section: { marginTop: 20 },
+  list: { overflow: 'hidden' },
+  rowIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: COLORS.surfaceRaised,
+    borderWidth: 1,
+    borderColor: COLORS.hairline,
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    justifyContent: 'center',
   },
-  right: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  hint: { letterSpacing: 0.66 },
+  footer: {
+    alignItems: 'center',
+    marginTop: 36,
+    marginBottom: 16,
+  },
 });

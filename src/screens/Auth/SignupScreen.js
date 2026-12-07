@@ -1,11 +1,28 @@
 import React from 'react';
-import { ScrollView, StyleSheet, View, Pressable, Keyboard } from 'react-native';
+import {
+  ScrollView,
+  StyleSheet,
+  View,
+  Pressable,
+  Keyboard,
+  Linking,
+} from 'react-native';
 import { useDispatch } from 'react-redux';
 //------------------
-import { FormController, SafeAreaWrapper, Typography } from '../../atomComponents';
-import { Button, AppLogo, TextField, ScreenOverlayLoader } from '../../components';
-import { Icon, Overline } from '../../components/slife';
+import {
+  FormController,
+  SafeAreaWrapper,
+  Typography,
+} from '../../atomComponents';
+import {
+  Button,
+  AppLogo,
+  TextField,
+  ScreenOverlayLoader,
+} from '../../components';
+import { Icon, IconButton, Overline } from '../../components/slife';
 import { COLORS, RADIUS } from '../../globalStyle/Theme';
+import { BRAND } from '../../constants';
 import { register } from '../../api/authService';
 import { useCustomMutation } from '../../query/useCustomMutation';
 import { onRegisterSuccess } from '../../query/partials/responseManager';
@@ -35,8 +52,10 @@ const SignupScreen = ({ navigation }) => {
   return (
     <SafeAreaWrapper keyboardAvoid bgColor={COLORS.background}>
       <View style={styles.topHeader}>
-        <Pressable
-          hitSlop={12}
+        <IconButton
+          icon={Icon.ArrowLeft}
+          variant="outline"
+          accessibilityLabel="Back"
           onPress={() => {
             if (navigation.canGoBack()) {
               navigation.goBack();
@@ -44,37 +63,35 @@ const SignupScreen = ({ navigation }) => {
               navigation.replace('LoginScreen');
             }
           }}
-          style={styles.backBtn}>
-          <Icon.ArrowLeft size={20} color={COLORS.foreground} />
-        </Pressable>
-        <AppLogo size={32} />
+        />
+        <AppLogo size={30} />
         <View style={styles.spacer} />
       </View>
       <ScrollView
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}>
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.headerSpacer} />
 
         <Overline textAlign="center">Request Membership</Overline>
         <Typography
-          fixed
-          fFamily="spaceGroteskBold700"
-          size={28}
+          role="displayL"
           color={COLORS.foreground}
           textAlign="center"
-          mT={8}>
+          mT={8}
+        >
           Join the network.
         </Typography>
         <Typography
-          fixed
-          size={14}
+          role="bodyS"
           color={COLORS.body}
           textAlign="center"
-          mT={12}
-          LineHeight={20}
-          style={styles.sub}>
-          Every application is reviewed. Only verified professionals are admitted.
+          mT={10}
+          style={styles.sub}
+        >
+          Every application is reviewed. Only verified professionals are
+          admitted.
         </Typography>
 
         <FormController
@@ -86,7 +103,8 @@ const SignupScreen = ({ navigation }) => {
             terms_accepted: false,
           }}
           validationSchema={validatoinSchema.authValidations.SignUpSchema}
-          onSubmit={handleRegister}>
+          onSubmit={handleRegister}
+        >
           {({
             handleSubmit,
             handleChange,
@@ -138,50 +156,55 @@ const SignupScreen = ({ navigation }) => {
                 onPress={() =>
                   setFieldValue('terms_accepted', !values.terms_accepted)
                 }
-                style={styles.checkRow}>
+                style={styles.checkRow}
+              >
                 <View
-                  style={[styles.box, values.terms_accepted && styles.boxOn]}>
+                  style={[styles.box, values.terms_accepted && styles.boxOn]}
+                >
                   {values.terms_accepted && (
                     <Icon.Check
-                      size={16}
+                      size={15}
                       color={COLORS.primaryForeground}
                       strokeWidth={3}
                     />
                   )}
                 </View>
                 <Typography
-                  fixed
-                  size={13}
+                  role="caption"
                   color={COLORS.body}
-                  LineHeight={20}
-                  style={styles.checkCopy}>
+                  LineHeight={19}
+                  style={styles.checkCopy}
+                >
                   I agree to the{' '}
                   <Typography
-                    fixed
-                    size={13}
+                    role="caption"
                     color={COLORS.primary}
-                    style={styles.underline}>
+                    style={styles.underline}
+                    onPress={() => Linking.openURL(BRAND.termsUrl)}
+                  >
                     Terms
                   </Typography>{' '}
                   and{' '}
                   <Typography
-                    fixed
-                    size={13}
+                    role="caption"
                     color={COLORS.primary}
-                    style={styles.underline}>
+                    style={styles.underline}
+                    onPress={() => Linking.openURL(BRAND.privacyUrl)}
+                  >
                     Privacy Policy
                   </Typography>
                   , and consent to identity verification.
                 </Typography>
               </Pressable>
               {!!errors.terms_accepted && (
-                <Typography fixed size={12} color={COLORS.destructive} mB={12}>
+                <Typography role="caption" color={COLORS.destructive} mB={12}>
                   {errors.terms_accepted}
                 </Typography>
               )}
 
               <Button
                 label="Create account"
+                size="lg"
                 onPress={handleSubmit}
                 disabled={!values.terms_accepted}
               />
@@ -189,26 +212,18 @@ const SignupScreen = ({ navigation }) => {
           )}
         </FormController>
 
-        <Typography
-          fixed
-          size={13}
-          color={COLORS.body}
-          textAlign="center"
-          mT={40}
-          mB={8}
-          LineHeight={20}>
-          Already a member?{' '}
-          <Typography
-            fixed
-            size={12}
-            fFamily="interSemiBold600"
-            color={COLORS.primary}
-            textTransform="uppercase"
-            style={styles.track}
-            onPress={() => navigation.replace('LoginScreen')}>
-            Log in
+        <View style={styles.footer}>
+          <Typography role="caption" color={COLORS.body} textAlign="center">
+            Already a member?{' '}
+            <Typography
+              role="label"
+              color={COLORS.primary}
+              onPress={() => navigation.replace('LoginScreen')}
+            >
+              Log in
+            </Typography>
           </Typography>
-        </Typography>
+        </View>
       </ScrollView>
       <ScreenOverlayLoader visible={isPending} />
     </SafeAreaWrapper>
@@ -223,32 +238,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 8,
-  },
-  backBtn: {
-    padding: 8,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.sm,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    paddingTop: 8,
+    paddingBottom: 4,
   },
   spacer: {
-    width: 36,
+    width: 40,
   },
   headerSpacer: {
-    height: 12,
+    height: 16,
   },
   scroll: {
     flexGrow: 1,
     paddingHorizontal: 24,
     paddingTop: 8,
     paddingBottom: 32,
-  },
-  logoWrap: {
-    alignItems: 'center',
-    paddingTop: 32,
-    paddingBottom: 24,
   },
   sub: {
     maxWidth: 320,
@@ -261,16 +264,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 12,
-    paddingTop: 8,
-    marginBottom: 8,
+    paddingTop: 4,
+    marginBottom: 16,
   },
   box: {
-    width: 20,
-    height: 20,
+    width: 22,
+    height: 22,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.sm,
-    marginTop: 2,
+    borderColor: COLORS.hairlineStrong,
+    backgroundColor: COLORS.surface,
+    borderRadius: RADIUS.xs,
+    marginTop: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -284,7 +288,8 @@ const styles = StyleSheet.create({
   underline: {
     textDecorationLine: 'underline',
   },
-  track: {
-    letterSpacing: 0.72,
+  footer: {
+    marginTop: 36,
+    marginBottom: 8,
   },
 });

@@ -1,28 +1,53 @@
 import React from 'react';
-import { View, Pressable, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { Typography } from '../../atomComponents';
-import { COLORS } from '../../globalStyle/Theme';
+import { COLORS, LAYOUT } from '../../globalStyle/Theme';
 import Icon from './Icon';
+import IconButton from './IconButton';
 import Overline from './Overline';
 
-const TopBar = ({ title, onBack, right, overline }) => {
+/**
+ * Screen header. Transparent by default so the screen background shows
+ * through; `divider` adds a hairline, `glass` makes it readable over images.
+ */
+const TopBar = ({
+  title,
+  onBack,
+  right,
+  overline,
+  divider = false,
+  glass = false,
+  titleRole = 'displayM',
+  style,
+}) => {
   return (
-    <View style={styles.bar}>
+    <View
+      style={[
+        styles.bar,
+        divider && styles.divider,
+        glass && styles.glass,
+        style,
+      ]}
+    >
       {onBack ? (
-        <Pressable onPress={onBack} hitSlop={8} style={styles.back}>
-          <Icon.ArrowLeft size={24} color={COLORS.foreground} />
-        </Pressable>
+        <IconButton
+          icon={Icon.ArrowLeft}
+          variant={glass ? 'glass' : 'ghost'}
+          iconSize={22}
+          onPress={onBack}
+          accessibilityLabel="Back"
+          style={styles.back}
+        />
       ) : null}
       <View style={styles.titles}>
         {!!overline && <Overline>{overline}</Overline>}
         {!!title && (
           <Typography
-            fixed
-            size={17}
-            fFamily="spaceGroteskSemiBold600"
+            role={titleRole}
             color={COLORS.foreground}
             numberOfLines={1}
-            style={styles.title}>
+            mT={overline ? 2 : 0}
+          >
             {title}
           </Typography>
         )}
@@ -38,23 +63,25 @@ const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 56,
-    paddingHorizontal: 20,
+    minHeight: LAYOUT.topBarHeight,
+    paddingHorizontal: LAYOUT.screenX,
+    paddingVertical: 8,
+    backgroundColor: 'transparent',
+  },
+  divider: {
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-    backgroundColor: COLORS.background,
+    borderBottomColor: COLORS.hairline,
+  },
+  glass: {
+    backgroundColor: COLORS.glass,
   },
   back: {
-    marginRight: 8,
-    marginLeft: -4,
-    padding: 4,
+    marginLeft: -8,
+    marginRight: 6,
   },
   titles: {
     flex: 1,
     minWidth: 0,
-  },
-  title: {
-    letterSpacing: -0.3,
   },
   right: {
     marginLeft: 8,

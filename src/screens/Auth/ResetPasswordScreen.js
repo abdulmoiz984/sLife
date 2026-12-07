@@ -2,7 +2,11 @@ import React from 'react';
 import { ScrollView, StyleSheet, View, Keyboard } from 'react-native';
 import * as Yup from 'yup';
 //------------------
-import { FormController, SafeAreaWrapper, Typography } from '../../atomComponents';
+import {
+  FormController,
+  SafeAreaWrapper,
+  Typography,
+} from '../../atomComponents';
 import {
   Button,
   AppLogo,
@@ -81,31 +85,30 @@ const ResetPasswordScreen = ({ navigation, route }) => {
       <ScrollView
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}>
+        showsVerticalScrollIndicator={false}
+      >
         <AuthBackLink onPress={() => navigation.goBack()} />
 
         <View style={styles.logoWrap}>
-          <AppLogo size={72} />
+          <AppLogo size={64} />
         </View>
 
         <Overline textAlign="center">Account recovery</Overline>
         <Typography
-          fixed
-          fFamily="spaceGroteskBold700"
-          size={28}
+          role="displayL"
           color={COLORS.foreground}
           textAlign="center"
-          mT={8}>
+          mT={8}
+        >
           Set new password.
         </Typography>
         <Typography
-          fixed
-          size={14}
+          role="bodyS"
           color={COLORS.body}
           textAlign="center"
-          mT={12}
-          LineHeight={20}
-          style={styles.sub}>
+          mT={10}
+          style={styles.sub}
+        >
           Choose a new password for your account.
         </Typography>
 
@@ -115,7 +118,8 @@ const ResetPasswordScreen = ({ navigation, route }) => {
             password_confirmation: '',
           }}
           validationSchema={NewPasswordOnlySchema}
-          onSubmit={handleReset}>
+          onSubmit={handleReset}
+        >
           {({ handleSubmit, handleChange, handleBlur, values, errors }) => (
             <View style={styles.form}>
               <TextField
@@ -136,10 +140,7 @@ const ResetPasswordScreen = ({ navigation, route }) => {
                 placeholder="Re-enter password"
                 secureTextEntry
               />
-              <Button
-                label="Reset password"
-                onPress={handleSubmit}
-              />
+              <Button label="Reset password" size="lg" onPress={handleSubmit} />
             </View>
           )}
         </FormController>
@@ -161,13 +162,13 @@ const styles = StyleSheet.create({
   logoWrap: {
     alignItems: 'center',
     paddingTop: 16,
-    paddingBottom: 24,
+    paddingBottom: 28,
   },
   sub: {
     maxWidth: 320,
     alignSelf: 'center',
   },
   form: {
-    marginTop: 40,
+    marginTop: 36,
   },
 });

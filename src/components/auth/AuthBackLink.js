@@ -6,9 +6,13 @@ import { Icon } from '../slife';
 
 const AuthBackLink = ({ onPress, label = 'Back' }) => {
   return (
-    <Pressable onPress={onPress} style={styles.backBtn} hitSlop={8}>
-      <Icon.ArrowLeft size={16} color={COLORS.mute} />
-      <Typography fixed size={12} color={COLORS.mute} fFamily="interSemiBold600" textTransform="uppercase">
+    <Pressable
+      onPress={onPress}
+      hitSlop={8}
+      style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
+    >
+      <Icon.ArrowLeft size={16} color={COLORS.textTertiary} />
+      <Typography role="label" color={COLORS.textTertiary}>
         {label}
       </Typography>
     </Pressable>
@@ -22,9 +26,12 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 6,
     marginLeft: -4,
     paddingHorizontal: 8,
     paddingVertical: 8,
+  },
+  pressed: {
+    opacity: 0.6,
   },
 });

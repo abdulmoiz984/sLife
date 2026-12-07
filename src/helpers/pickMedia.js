@@ -7,7 +7,7 @@ const IMAGE_OPTIONS = {
   maxHeight: 2000,
   maxWidth: 3000,
   selectionLimit: 1,
-  // ClayMaster / ZoomGo — full-screen gallery on iOS
+  // Full-screen gallery on iOS
   presentationStyle: 'fullScreen',
 };
 
@@ -28,7 +28,7 @@ const isValidImage = asset => {
 
 /**
  * Pick a single image from the library for multipart uploads.
- * Matches ClayMaster: fullScreen presentation + jpg/png validation.
+ * fullScreen presentation + jpg/png validation.
  * Returns `{ uri, type, fileName }` or null if cancelled.
  */
 export async function pickUploadAsset({

@@ -1,32 +1,39 @@
-import React, {useCallback, useMemo, useRef, useState} from 'react';
+import React, { Component, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  View,
-  Image,
-  ScrollView,
-  Pressable,
-  StyleSheet,
-  Platform,
+  ActivityIndicator,
   Alert,
   Dimensions,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {useFocusEffect} from '@react-navigation/native';
 import {
   confirmPayment,
   initPaymentSheet,
   initStripe,
   presentPaymentSheet,
 } from '@stripe/stripe-react-native';
-//------------------
-import {Typography} from '../../atomComponents';
-import {Button, AppLogo, ScreenOverlayLoader} from '../../components';
-import {Icon, Overline, ShimmerBlock} from '../../components/slife';
-import {COLORS, RADIUS} from '../../globalStyle/Theme';
-import {paywallBg} from '../../assets/images';
-import {queryClient} from '../../api/api';
-import {useCustomQuery} from '../../query/useCustomQuery';
-import {useCustomMutation} from '../../query/useCustomMutation';
+import { SafeAreaWrapper, Typography } from '../../atomComponents';
+import { Button } from '../../components';
+import {
+  Badge,
+  EmptyState,
+  Icon,
+  IconButton,
+  Overline,
+  SectionHeader,
+  Surface,
+  TopBar,
+} from '../../components/slife';
+import { COLORS, GRADIENTS, RADIUS } from '../../globalStyle/Theme';
+import { queryClient } from '../../api/api';
+import { useCustomQuery } from '../../query/useCustomQuery';
+import { useCustomMutation } from '../../query/useCustomMutation';
+import { useSubscriptionMe } from '../../hooks/useSubscriptionMe';
+import { useSubscriptionEnabled } from '../../hooks/useSubscriptionEnabled';
+import { refreshAppConfig } from '../../helpers/appConfig';
 import {
   activateTrial,
   cancelSubscription,
@@ -36,7 +43,6 @@ import {
   getPackages,
   resumeSubscription,
 } from '../../api/subscriptionService';
-import {useSubscriptionMe} from '../../hooks/useSubscriptionMe';
 import {
   PACKAGES_KEY,
   PORTAL_RETURN_URL,
@@ -45,6 +51,7 @@ import {
   formatMessageAllowance,
   getPlanChangeConfirmCopy,
   getPlanChangeCtaLabel,
+  getMonthlyEquivalentPrice,
   getPlanChangeType,
   getStripePublishableKey,
   invalidateSubscriptionQueries,
@@ -55,15 +62,111 @@ import {
   unwrapPackages,
   waitForSubscriptionActive,
 } from '../../helpers/subscriptionHelpers';
-import {showMessage} from '../../utils';
+import { showMessage } from '../../utils';
 
-const {width: SCREEN_WIDTH} = Dimensions.get('window');
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const CARD_WIDTH = Math.min(SCREEN_WIDTH - 64, 340);
 const CARD_GAP = 12;
 const SNAP_INTERVAL = CARD_WIDTH + CARD_GAP;
 
-const SubscriptionScreen = ({navigation}) => {
-  const insets = useSafeAreaInsets();
+const currencySymbol = currency =>
+  !currency || String(currency).toUpperCase() === 'USD' ? '$' : `${currency} `;
+
+const formatMoney = (amount, currency) => {
+  const n = Number(amount);
+  if (!Number.isFinite(n)) return '—';
+  return `${currencySymbol(currency)}${n.toFixed(2).replace(/\.00$/, '')}`;
+};
+
+/** Price without the "/mo" or "/yr" suffix. */
+const priceOnly = pkg => {
+  if (!pkg) return '—';
+  if (pkg.formattedPrice) {
+    return String(pkg.formattedPrice).replace(/\s*\/\s*(mo|yr)$/i, '');
+  }
+  return pkg.price != null ? formatMoney(pkg.price, pkg.currency) : '—';
+};
+
+const formatDate = value => {
+  if (!value) return null;
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+};
+
+const formatTime = value => {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  const sameDay = d.toDateString() === new Date().toDateString();
+  const time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  return sameDay ? `today at ${time}` : `${formatDate(value)} at ${time}`;
+};
+
+/** Checked bullet list shared by plan cards and the current-plan card. */
+const BulletList = ({ items, style }) => (
+  <View style={[styles.bullets, style]}>
+    {items.map((item, idx) => (
+      <View key={`${item}-${idx}`} style={styles.descRow}>
+        <View style={styles.descCheck}>
+          <Icon.Check size={11} color={COLORS.primary} strokeWidth={2.5} />
+        </View>
+        <Typography role="bodyS" color={COLORS.body} style={styles.descText}>
+          {item}
+        </Typography>
+      </View>
+    ))}
+  </View>
+);
+
+const Radio = ({ selected }) => (
+  <View style={[styles.radioOuter, selected && styles.radioOuterSelected]}>
+    {selected ? <View style={styles.radioInner} /> : null}
+  </View>
+);
+
+class SubscriptionErrorBoundary extends Component {
+  state = { error: null };
+
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+
+  componentDidCatch(error, info) {
+    console.log('SubscriptionScreen render error:', error, info);
+  }
+
+  render() {
+    if (!this.state.error) return this.props.children;
+
+    return (
+      <SafeAreaWrapper edges={['top', 'bottom']} bgColor={COLORS.background}>
+        <View style={styles.errorPage}>
+          <EmptyState
+            tone="danger"
+            icon={Icon.CreditCard}
+            title="Subscription & Billing"
+            body={
+              this.state.error?.message ||
+              'Unable to display subscription details.'
+            }
+            action={
+              <Button
+                label="Go back"
+                onPress={() => this.props.navigation.goBack()}
+              />
+            }
+          />
+        </View>
+      </SafeAreaWrapper>
+    );
+  }
+}
+
+const SubscriptionContent = ({ navigation }) => {
   const [busy, setBusy] = useState(false);
   const [pendingWebhook, setPendingWebhook] = useState(false);
   const [selectedPackageId, setSelectedPackageId] = useState(null);
@@ -72,42 +175,45 @@ const SubscriptionScreen = ({navigation}) => {
   const {
     subscription,
     isSubscribed,
+    isLoading: statusLoading,
     refetch: refetchStatus,
   } = useSubscriptionMe();
 
-  const {data: packagesRes, refetch: refetchPackages} = useCustomQuery({
+  const {
+    data: packagesResponse,
+    isLoading: packagesLoading,
+    isError: packagesError,
+    refetch: refetchPackages,
+  } = useCustomQuery({
     queryKey: PACKAGES_KEY,
     queryFn: getPackages,
   });
 
   const packages = useMemo(() => {
-    return unwrapPackages(packagesRes).map(mapPackage).filter(Boolean);
-  }, [packagesRes]);
+    return unwrapPackages(packagesResponse)
+      .map(mapPackage)
+      .filter(Boolean);
+  }, [packagesResponse]);
 
   const currentPackageId = subscription?.package?.id ?? null;
 
   const selectedPackage = useMemo(() => {
     if (selectedPackageId != null) {
-      const found = packages.find(p => p.id === selectedPackageId);
+      const found = packages.find(item => item.id === selectedPackageId);
       if (found && (!isSubscribed || found.id !== currentPackageId)) {
         return found;
       }
     }
-    if (isSubscribed) {
-      return (
-        packages.find(p => p.isCheckoutReady && p.id !== currentPackageId) ||
-        packages.find(p => p.id !== currentPackageId) ||
-        null
-      );
-    }
-    return packages.find(p => p.isCheckoutReady) || packages[0] || null;
+    // Subscribed users must explicitly pick a plan to change to.
+    if (isSubscribed) return null;
+    return packages.find(item => item.isCheckoutReady) || packages[0] || null;
   }, [packages, selectedPackageId, isSubscribed, currentPackageId]);
 
-  const displayPkg = useMemo(() => {
+  const displayPackage = useMemo(() => {
     if (!isSubscribed) return selectedPackage;
     const subPkg = subscription?.package;
     const matchedPkg = subPkg?.id
-      ? packages.find(p => p.id === subPkg.id)
+      ? packages.find(item => item.id === subPkg.id)
       : packages[0];
     if (subPkg && matchedPkg) {
       return {
@@ -127,77 +233,82 @@ const SubscriptionScreen = ({navigation}) => {
   }, [isSubscribed, subscription, packages, selectedPackage]);
 
   const messageAllowanceText = useMemo(
-    () => formatMessageAllowance(subscription, displayPkg),
-    [subscription, displayPkg],
+    () => formatMessageAllowance(subscription, displayPackage),
+    [subscription, displayPackage],
   );
 
-  useFocusEffect(
-    useCallback(() => {
-      refetchStatus();
-      refetchPackages();
-    }, [refetchStatus, refetchPackages]),
+  const otherPackages = useMemo(
+    () => (isSubscribed ? packages.filter(item => item.id !== currentPackageId) : []),
+    [isSubscribed, packages, currentPackageId],
   );
 
-  const priceLabel =
-    displayPkg?.formattedPrice ||
-    (displayPkg?.price != null ? `$${displayPkg.price}` : null) ||
-    '$29.99';
+  const allowance = useMemo(() => {
+    const ma = subscription?.messageAllowance;
+    if (!ma) return null;
+    if (ma.unlimited || ma.limit != null) return ma;
+    return null;
+  }, [subscription]);
 
-  const ctaLabel = selectedPackage
-    ? subscribeCtaLabel(selectedPackage)
-    : 'Select a package';
-  const canCheckout =
-    !!selectedPackage?.id && selectedPackage.isCheckoutReady && !isSubscribed;
+  const allowancePercent = useMemo(() => {
+    if (!allowance || allowance.unlimited || !allowance.limit) return 0;
+    const used =
+      allowance.remaining != null
+        ? allowance.limit - allowance.remaining
+        : allowance.used;
+    return Math.min(100, Math.max(0, Math.round((used / allowance.limit) * 100)));
+  }, [allowance]);
 
-  const badgeLabel = !isSubscribed
-    ? selectedPackage?.trialDays > 0
-      ? `${selectedPackage.trialDays}-day trial`
-      : 'Most popular'
-    : subscription?.onGracePeriod
-      ? 'Cancelling'
-      : subscription?.onTrial
-        ? 'On trial'
-        : 'Subscribed';
+  const statusLine = useMemo(() => {
+    if (!subscription) return null;
+    if (subscription.onGracePeriod) {
+      const date = formatDate(subscription.endsAt);
+      return date ? `Access ends ${date}` : 'Cancels at period end';
+    }
+    if (subscription.onTrial) {
+      const date = formatDate(subscription.trialEndsAt);
+      return date ? `Free trial ends ${date}` : 'Free trial active';
+    }
+    return 'Renews automatically';
+  }, [subscription]);
 
-  const badgeColor = !isSubscribed
-    ? COLORS.primary
-    : subscription?.onGracePeriod
-      ? COLORS.actionOrange
-      : COLORS.success;
+  const statusTone = subscription?.onGracePeriod
+    ? 'warning'
+    : subscription?.onTrial
+      ? 'info'
+      : 'success';
 
-  const {mutateAsync: runCancel, isPending: cancelling} = useCustomMutation({
+  const loading = statusLoading || packagesLoading;
+
+  const { mutateAsync: runCancel, isPending: cancelling } = useCustomMutation({
     mutationFn: cancelSubscription,
   });
-  const {mutateAsync: runResume, isPending: resuming} = useCustomMutation({
+  const { mutateAsync: runResume, isPending: resuming } = useCustomMutation({
     mutationFn: resumeSubscription,
   });
-  const {mutateAsync: runPortal, isPending: openingPortal} = useCustomMutation({
+  const { mutateAsync: runPortal, isPending: openingPortal } = useCustomMutation({
     mutationFn: () => createBillingPortal(PORTAL_RETURN_URL),
   });
-  const {mutateAsync: runChangePlan, isPending: changingPlan} =
+  const { mutateAsync: runChangePlan, isPending: changingPlan } =
     useCustomMutation({
       mutationFn: changeSubscriptionPlan,
     });
 
   const refreshStatus = async () => {
-    try {
-      await Promise.allSettled([
-        invalidateSubscriptionQueries(),
-        refetchStatus(),
-        refetchPackages(),
-      ]);
-      showMessage({type: 'success', message: 'Subscription status updated.'});
-    } catch (_) {
-      showMessage({
-        type: 'danger',
-        message: 'Could not refresh subscription status.',
-      });
-    }
+    await Promise.allSettled([
+      invalidateSubscriptionQueries(),
+      refetchStatus(),
+      refetchPackages(),
+    ]);
   };
 
   const handleSelectPackage = (pkg, index) => {
     if (!pkg.isCheckoutReady) return;
-    if (isSubscribed && pkg.id === currentPackageId) return;
+    if (isSubscribed) {
+      if (pkg.id === currentPackageId) return;
+      // Tap again to deselect in the plan-change list.
+      setSelectedPackageId(prev => (prev === pkg.id ? null : pkg.id));
+      return;
+    }
     setSelectedPackageId(pkg.id);
     carouselRef.current?.scrollTo({
       x: index * SNAP_INTERVAL,
@@ -219,14 +330,15 @@ const SubscriptionScreen = ({navigation}) => {
   };
 
   const subscribe = async () => {
-    if (!canCheckout || busy || !selectedPackage?.id) return;
+    if (!selectedPackage?.id || !selectedPackage.isCheckoutReady || busy) return;
+
     setBusy(true);
     setPendingWebhook(false);
     try {
-      const res = await createPaymentSheet(selectedPackage.id);
-      const sheet = res?.payment_sheet;
+      const response = await createPaymentSheet(selectedPackage.id);
+      const sheet = response?.payment_sheet;
       if (!sheet?.intent_client_secret || !sheet?.publishable_key) {
-        throw new Error(res?.message || 'Unable to initialize payment.');
+        throw new Error(response?.message || 'Unable to initialize payment.');
       }
 
       const merchantId = sheet.merchant_identifier || 'merchant.com.slife';
@@ -238,13 +350,13 @@ const SubscriptionScreen = ({navigation}) => {
         urlScheme: 'slife',
       });
 
-      const intent =
+      const clientSecret =
         sheet.intent_type === 'payment'
-          ? {paymentIntentClientSecret: sheet.intent_client_secret}
-          : {setupIntentClientSecret: sheet.intent_client_secret};
+          ? { paymentIntentClientSecret: sheet.intent_client_secret }
+          : { setupIntentClientSecret: sheet.intent_client_secret };
 
       const sheetParams = {
-        merchantDisplayName: 'SLife',
+        merchantDisplayName: 'S-Life',
         customerId: sheet.customer_id,
         customerSessionClientSecret: sheet.customer_session_client_secret,
         returnURL: STRIPE_RETURN_URL,
@@ -252,125 +364,39 @@ const SubscriptionScreen = ({navigation}) => {
         applePay: {
           merchantCountryCode: 'US',
         },
-        ...intent,
+        ...clientSecret,
       };
 
-      let {error: initError} = await initPaymentSheet(sheetParams);
-      if (initError && initError.message?.includes('merchantIdentifier')) {
+      let { error: setupError } = await initPaymentSheet(sheetParams);
+      if (setupError && setupError.message?.includes('merchantIdentifier')) {
         delete sheetParams.applePay;
         const fallback = await initPaymentSheet(sheetParams);
-        initError = fallback.error;
+        setupError = fallback.error;
       }
-      if (initError) throw new Error(initError.message);
+      if (setupError) throw new Error(setupError.message);
 
-      const {error: paymentError} = await presentPaymentSheet();
-      if (paymentError) {
-        if (paymentError.code === 'Canceled') return;
-        throw new Error(paymentError.message);
-      }
+      const { error: paymentError } = await presentPaymentSheet();
+      if (paymentError?.code === 'Canceled') return;
+      if (paymentError) throw new Error(paymentError.message);
 
       if (sheet.requires_subscription_activation && sheet.setup_intent_id) {
         await activateTrial(selectedPackage.id, sheet.setup_intent_id);
       }
 
       const active = await waitForSubscriptionActive();
-      if (active?.isSubscribed) {
-        showMessage({
-          type: 'success',
-          message: 'Welcome to SLife Membership.',
-        });
-        await refreshStatus();
-        return;
-      }
-
-      setPendingWebhook(true);
-      showMessage({
-        type: 'default',
-        title: 'Payment received',
-        message:
-          'Your membership is activating. Tap Refresh status in a moment.',
-      });
-    } catch (err) {
+      if (!active?.isSubscribed) setPendingWebhook(true);
+      await refreshStatus();
+    } catch (error) {
       showMessage({
         type: 'danger',
         message:
-          err?.response?.data?.message ||
-          err?.response?.data?.errors?.package_id?.[0] ||
-          err?.message ||
+          error?.response?.data?.message ||
+          error?.response?.data?.errors?.package_id?.[0] ||
+          error?.message ||
           'Checkout failed. Please try again.',
       });
     } finally {
       setBusy(false);
-      await invalidateSubscriptionQueries();
-    }
-  };
-
-  const confirmCancel = () => {
-    Alert.alert(
-      'Cancel subscription',
-      'You will keep access until the end of the current billing period.',
-      [
-        {text: 'Keep plan', style: 'cancel'},
-        {
-          text: 'Cancel plan',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              const res = await runCancel();
-              await invalidateSubscriptionQueries();
-              await refreshStatus();
-              showMessage({
-                type: 'success',
-                message: res?.message || 'Subscription cancelled.',
-              });
-            } catch (err) {
-              showMessage({
-                type: 'danger',
-                message:
-                  err?.response?.data?.message ||
-                  'Could not cancel subscription.',
-              });
-            }
-          },
-        },
-      ],
-    );
-  };
-
-  const onResume = async () => {
-    try {
-      const res = await runResume();
-      await invalidateSubscriptionQueries();
-      await refreshStatus();
-      showMessage({
-        type: 'success',
-        message: res?.message || 'Subscription resumed.',
-      });
-    } catch (err) {
-      showMessage({
-        type: 'danger',
-        message:
-          err?.response?.data?.message || 'Could not resume subscription.',
-      });
-    }
-  };
-
-  const onManageBilling = async () => {
-    try {
-      const res = await runPortal();
-      const url = res?.portal_url || res?.url || res?.data?.portal_url;
-      if (!url) throw new Error(res?.message || 'Billing portal unavailable.');
-      await openPortalUrl(url);
-    } catch (err) {
-      showMessage({
-        type: 'danger',
-        message:
-          err?.response?.data?.message ||
-          err?.message ||
-          'Could not open portal.',
-      });
-    } finally {
-      invalidateSubscriptionQueries().catch(() => {});
     }
   };
 
@@ -378,19 +404,19 @@ const SubscriptionScreen = ({navigation}) => {
     if (!targetPkg?.id || busy || changingPlan) return;
     setBusy(true);
     try {
-      const res = await runChangePlan(targetPkg.id);
+      const response = await runChangePlan(targetPkg.id);
 
-      if (res?.requires_action && res?.payment_intent_client_secret) {
+      if (response?.requires_action && response?.payment_intent_client_secret) {
         // Server-provided key only: change-plan response, else the key saved
         // from this device's last POST /subscriptions/payment-sheet.
         const pubKey =
-          res?.publishable_key ||
-          res?.payment_sheet?.publishable_key ||
+          response?.publishable_key ||
+          response?.payment_sheet?.publishable_key ||
           subscription?.raw?.publishable_key ||
           getStripePublishableKey();
         if (!pubKey) {
           throw new Error(
-            'Your plan was changed, but your bank needs extra verification. Open Manage billing to complete the payment.',
+            'Your plan was changed, but your bank needs extra verification. Open Payment methods & invoices to complete the payment.',
           );
         }
         saveStripePublishableKey(pubKey);
@@ -399,42 +425,34 @@ const SubscriptionScreen = ({navigation}) => {
           merchantIdentifier: 'merchant.com.slife',
           urlScheme: 'slife',
         });
-        const {error: confirmError} = await confirmPayment(
-          res.payment_intent_client_secret,
+        const { error: confirmError } = await confirmPayment(
+          response.payment_intent_client_secret,
         );
         if (confirmError) {
           throw new Error(
             confirmError.message ||
-              'Additional payment confirmation could not be completed.',
+            'Additional payment confirmation could not be completed.',
           );
         }
-      } else if (res?.subscription) {
-        queryClient.setQueryData(SUBSCRIPTION_ME_KEY, res);
+      } else if (response?.subscription) {
+        queryClient.setQueryData(SUBSCRIPTION_ME_KEY, response);
       }
 
       setSelectedPackageId(null);
-      await Promise.allSettled([
-        invalidateSubscriptionQueries(),
-        refetchStatus(),
-        refetchPackages(),
-      ]);
+      await refreshStatus();
       showMessage({
         type: 'success',
-        message: res?.message || 'Subscription plan updated.',
+        message: response?.message || 'Subscription plan updated.',
       });
-    } catch (err) {
-      await Promise.allSettled([
-        invalidateSubscriptionQueries(),
-        refetchStatus(),
-        refetchPackages(),
-      ]);
+    } catch (error) {
+      await refreshStatus();
       showMessage({
         type: 'danger',
         message:
-          err?.response?.data?.errors?.package_id?.[0] ||
-          err?.response?.data?.errors?.subscription?.[0] ||
-          err?.response?.data?.message ||
-          err?.message ||
+          error?.response?.data?.errors?.package_id?.[0] ||
+          error?.response?.data?.errors?.subscription?.[0] ||
+          error?.response?.data?.message ||
+          error?.message ||
           'Could not change subscription plan. Please try again.',
       });
     } finally {
@@ -452,8 +470,8 @@ const SubscriptionScreen = ({navigation}) => {
     ) {
       return;
     }
-    const changeType = getPlanChangeType(displayPkg, selectedPackage);
-    const title = getPlanChangeCtaLabel(displayPkg, selectedPackage);
+    const changeType = getPlanChangeType(displayPackage, selectedPackage);
+    const title = getPlanChangeCtaLabel(displayPackage, selectedPackage);
     const copy = getPlanChangeConfirmCopy(changeType);
     const actionLabel =
       changeType === 'upgrade'
@@ -463,7 +481,7 @@ const SubscriptionScreen = ({navigation}) => {
           : 'Switch plan';
 
     Alert.alert(title, copy, [
-      {text: 'Cancel', style: 'cancel'},
+      { text: 'Cancel', style: 'cancel' },
       {
         text: actionLabel,
         onPress: () => executeChangePlan(selectedPackage),
@@ -471,675 +489,812 @@ const SubscriptionScreen = ({navigation}) => {
     ]);
   };
 
-  const overlayBusy =
-    busy || cancelling || resuming || openingPortal || changingPlan;
+  const manageBilling = async () => {
+    try {
+      const response = await runPortal();
+      const url =
+        response?.portal_url ||
+        response?.url ||
+        response?.data?.portal_url;
+      if (!url) throw new Error('Billing portal unavailable.');
+      await openPortalUrl(url);
+    } catch (error) {
+      showMessage({
+        type: 'danger',
+        message:
+          error?.response?.data?.message ||
+          error?.message ||
+          'Could not open billing.',
+      });
+    }
+  };
+
+  const resume = async () => {
+    try {
+      await runResume();
+      await refreshStatus();
+    } catch (error) {
+      showMessage({
+        type: 'danger',
+        message: error?.response?.data?.message || 'Could not resume subscription.',
+      });
+    }
+  };
+
+  const cancel = () => {
+    Alert.alert(
+      'Cancel subscription',
+      'You will keep access until the end of the current billing period.',
+      [
+        { text: 'Keep plan', style: 'cancel' },
+        {
+          text: 'Cancel plan',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await runCancel();
+              await refreshStatus();
+            } catch (error) {
+              showMessage({
+                type: 'danger',
+                message:
+                  error?.response?.data?.message ||
+                  'Could not cancel subscription.',
+              });
+            }
+          },
+        },
+      ],
+    );
+  };
+
+  const canChangePlan =
+    !!selectedPackage?.id &&
+    selectedPackage.isCheckoutReady &&
+    selectedPackage.id !== currentPackageId &&
+    !busy &&
+    !changingPlan;
+
+  const badge = subscription?.onGracePeriod
+    ? 'Cancelling'
+    : subscription?.onTrial
+      ? 'On trial'
+      : 'Subscribed';
 
   return (
-    <View style={styles.root}>
-      <Image source={paywallBg} style={styles.bg} resizeMode="cover" />
-      <LinearGradient
-        pointerEvents="none"
-        colors={[
-          'rgba(10,10,10,0.70)',
-          'rgba(10,10,10,0.55)',
-          COLORS.background,
-        ]}
-        locations={[0, 0.4, 1]}
-        style={StyleSheet.absoluteFill}
+    <SafeAreaWrapper edges={['top', 'bottom']} bgColor={COLORS.background}>
+      <TopBar
+        overline="Membership"
+        title="Subscription & Billing"
+        right={
+          <IconButton
+            icon={Icon.Close}
+            variant="filled"
+            accessibilityLabel="Close"
+            onPress={() => navigation.goBack()}
+          />
+        }
       />
-
-      {/* Header outside ScrollView */}
-      <View style={[styles.header, {paddingTop: insets.top + 16}]}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={10}>
-          <Icon.Close size={20} color={COLORS.foreground} />
-        </Pressable>
-        <AppLogo size={28} />
-        <View style={styles.spacer} />
-      </View>
 
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[
-          styles.body,
-          {paddingBottom: Math.max(insets.bottom, 16) + 32},
-        ]}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled">
-        <View style={styles.preview}>
-          <ShimmerBlock height={80} style={styles.previewShimmer} />
-          <ShimmerBlock height={12} width="66%" style={styles.previewLine} />
-          <ShimmerBlock height={12} width="50%" />
-          <View style={styles.previewLock}>
-            <View style={styles.lockBox}>
-              <Icon.Lock size={20} color={COLORS.primary} />
-            </View>
-          </View>
-        </View>
-
-        <Overline>Membership</Overline>
-        <Typography
-          fixed
-          size={34}
-          fFamily="spaceGroteskBold700"
-          color={COLORS.foreground}
-          mT={8}
-          LineHeight={36}
-          style={styles.headline}>
-          {isSubscribed ? 'Your membership' : 'Unlock full access.'}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}>
+        <Overline color={COLORS.gold}>S-Life Premium</Overline>
+        <Typography role="displayXL" color={COLORS.foreground} mT={8}>
+          {isSubscribed ? 'Your membership' : 'Unlock full access'}
         </Typography>
-        <Typography
-          fixed
-          size={14}
-          color={COLORS.body}
-          mT={12}
-          LineHeight={20}
-          style={styles.lead}>
+        <Typography role="body" color={COLORS.body} mT={10} style={styles.lead}>
           {isSubscribed
-            ? subscription?.onGracePeriod
-              ? `Access continues until ${
-                  subscription.endsAt
-                    ? new Date(subscription.endsAt).toLocaleDateString()
-                    : 'period end'
-                }.`
-              : subscription?.onTrial
-                ? 'You are on a free trial. Billing starts after the trial unless you cancel.'
-                : 'You have full access to messaging and advanced discovery.'
+            ? 'Manage your plan, billing and daily message allowance.'
             : 'Swipe and choose the plan that fits your networking goals.'}
         </Typography>
 
         {isSubscribed ? (
-          /* Subscribed active plan card */
-          <View style={styles.priceCard}>
-            <View style={styles.priceRow}>
-              <View style={styles.priceCopy}>
-                <Typography
-                  fixed
-                  size={12}
-                  fFamily="interSemiBold600"
-                  color={COLORS.mute}
-                  textTransform="uppercase"
-                  style={styles.track}>
-                  {displayPkg?.name || 'SLife Membership'}
+          <>
+            {subscription?.onGracePeriod ? (
+              <Surface variant="warning" style={styles.noticeBanner}>
+                <Typography role="titleM" color={COLORS.foreground}>
+                  Your plan is set to end
                 </Typography>
-                <Typography
-                  fixed
-                  size={36}
-                  fFamily="spaceGroteskBold700"
-                  color={COLORS.foreground}
-                  mT={6}
-                  LineHeight={36}>
-                  {String(priceLabel).replace(/\/mo$/i, '').replace(/\/yr$/i, '')}
+                <Typography role="caption" color={COLORS.body} mT={6}>
+                  You keep full access until{' '}
+                  {formatDate(subscription.endsAt) || 'the end of this billing period'}.
+                  Resume anytime before then to keep your membership.
                 </Typography>
-                <Typography
-                  fixed
-                  size={12}
-                  color={COLORS.mute}
-                  textTransform="uppercase"
-                  mT={4}
-                  style={styles.track}>
-                  {displayPkg?.billingCycle === 'yearly'
-                    ? 'Per year'
-                    : 'Per month'}
-                </Typography>
-              </View>
-              <View
-                style={[
-                  styles.badge,
-                  {borderColor: badgeColor},
-                  !subscription?.onGracePeriod && styles.badgeSubscribed,
-                  subscription?.onGracePeriod && styles.badgeWarn,
-                ]}>
-                <Typography
-                  fixed
-                  size={11}
-                  fFamily="interSemiBold600"
-                  color={badgeColor}
-                  textTransform="uppercase"
-                  style={styles.track}>
-                  {badgeLabel}
-                </Typography>
-              </View>
-            </View>
-
-            {subscription?.paymentMethod?.lastFour ? (
-              <Typography fixed size={12} color={COLORS.body} mT={12}>
-                {subscription.paymentMethod.type || 'Card'} ····{' '}
-                {subscription.paymentMethod.lastFour}
-              </Typography>
+                <View style={styles.noticeAction}>
+                  <Button
+                    type="secondary"
+                    size="sm"
+                    full={false}
+                    label="Resume subscription"
+                    disabled={resuming}
+                    loader={resuming}
+                    onPress={resume}
+                  />
+                </View>
+              </Surface>
             ) : null}
 
-            {messageAllowanceText ? (
-              <Typography
-                fixed
-                size={12}
-                fFamily="interSemiBold600"
-                color={COLORS.primary}
-                mT={10}>
-                {messageAllowanceText}
-              </Typography>
-            ) : null}
-
-            {displayPkg?.description && displayPkg.description.length > 0 ? (
-              <View style={styles.packageBullets}>
-                {displayPkg.description.map((item, idx) => (
-                  <View key={`${item}-${idx}`} style={styles.bulletRow}>
-                    <Icon.Check size={14} color={COLORS.primary} strokeWidth={2.5} />
-                    <Typography fixed size={13} color={COLORS.body} style={styles.bulletText}>
-                      {item}
+            {/* Current plan */}
+            <Surface
+              variant="raised"
+              padding={false}
+              radius={RADIUS.xl}
+              style={styles.currentCard}>
+              <LinearGradient
+                pointerEvents="none"
+                colors={GRADIENTS.premium}
+                style={styles.currentBand}
+              />
+              <View style={styles.currentInner}>
+                <View style={styles.currentHeader}>
+                  <View style={styles.flex1}>
+                    <Overline color={COLORS.gold}>Current plan</Overline>
+                    <Typography
+                      role="displayM"
+                      color={COLORS.foreground}
+                      numberOfLines={1}
+                      mT={4}>
+                      {displayPackage?.name || 'S-Life Membership'}
                     </Typography>
                   </View>
-                ))}
-              </View>
-            ) : null}
+                  <Badge tone={statusTone} variant="soft" dot label={badge} />
+                </View>
 
-            <View style={styles.subscribeBtn}>
-              <Button
-                type={packages.length > 1 ? 'outline' : undefined}
-                label="Manage billing"
-                onPress={onManageBilling}
-                loader={openingPortal}
-              />
-            </View>
-            {subscription?.onGracePeriod ? (
-              <View style={styles.secondaryBtn}>
-                <Button
-                  type="outline"
-                  label="Resume subscription"
-                  onPress={onResume}
-                  loader={resuming}
-                />
-              </View>
-            ) : (
-              <Pressable
-                style={styles.restore}
-                hitSlop={8}
-                onPress={confirmCancel}>
-                <Typography
-                  fixed
-                  size={11}
-                  fFamily="interSemiBold600"
-                  color={COLORS.mute}
-                  textTransform="uppercase"
-                  textAlign="center"
-                  style={styles.track}>
-                  Cancel subscription
-                </Typography>
-              </Pressable>
-            )}
-            {packages.length <= 1 ? (
-              <Pressable
-                style={styles.restore}
-                hitSlop={8}
-                onPress={refreshStatus}>
-                <Typography
-                  fixed
-                  size={11}
-                  fFamily="interSemiBold600"
-                  color={COLORS.mute}
-                  textTransform="uppercase"
-                  textAlign="center"
-                  style={styles.track}>
-                  Refresh status
-                </Typography>
-              </Pressable>
-            ) : null}
-          </View>
-        ) : null}
+                <View style={styles.currentPriceRow}>
+                  <Typography role="numeral" color={COLORS.foreground}>
+                    {priceOnly(displayPackage)}
+                  </Typography>
+                  <Typography role="caption" color={COLORS.mute}>
+                    {displayPackage?.billingCycle === 'yearly' ? '/ year' : '/ month'}
+                  </Typography>
+                </View>
 
-        {!isSubscribed || packages.length > 1 ? (
-          /* Multi-package Horizontal Carousel */
-          <View style={styles.carouselContainer}>
-            {isSubscribed ? (
-              <Typography
-                fixed
-                size={16}
-                fFamily="spaceGroteskBold700"
-                color={COLORS.foreground}
-                mB={12}>
-                Change your plan
-              </Typography>
-            ) : null}
+                {statusLine ? (
+                  <Typography role="caption" color={COLORS.body} mT={4}>
+                    {statusLine}
+                  </Typography>
+                ) : null}
 
-            <ScrollView
-              ref={carouselRef}
-              horizontal
-              pagingEnabled={false}
-              snapToInterval={SNAP_INTERVAL}
-              snapToAlignment="start"
-              decelerationRate="fast"
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.carouselScrollContent}
-              onMomentumScrollEnd={onMomentumScrollEnd}>
-              {packages.map((item, index) => {
-                const isCurrentPlan =
-                  isSubscribed &&
-                  currentPackageId != null &&
-                  item.id === currentPackageId;
-                const isSelected =
-                  !isCurrentPlan && selectedPackage?.id === item.id;
-                const hasTrial = !isSubscribed && item.trialDays > 0;
-                const changeType =
-                  isSubscribed && !isCurrentPlan
-                    ? getPlanChangeType(displayPkg, item)
-                    : null;
-                const formattedPrice =
-                  item.formattedPrice ||
-                  (item.price != null ? `$${item.price}` : '—');
-                const isSelectable = item.isCheckoutReady && !isCurrentPlan;
-
-                return (
-                  <Pressable
-                    key={item.id}
-                    disabled={!isSelectable}
-                    onPress={() => handleSelectPackage(item, index)}
-                    style={[
-                      styles.carouselCard,
-                      isSelected && styles.carouselCardActive,
-                      (!item.isCheckoutReady || isCurrentPlan) &&
-                        styles.carouselCardDisabled,
-                    ]}>
-                    <View style={styles.cardHeaderRow}>
-                      <View style={styles.radioAndName}>
+                {allowance ? (
+                  <Surface variant="sunken" padding={14} radius={RADIUS.lg} style={styles.allowanceBox}>
+                    <View style={styles.allowanceHeader}>
+                      <Typography role="label" color={COLORS.textTertiary}>
+                        Daily messages
+                      </Typography>
+                      <Typography role="numeralS" color={COLORS.foreground}>
+                        {allowance.unlimited
+                          ? 'Unlimited'
+                          : allowance.remaining != null
+                            ? `${allowance.remaining} of ${allowance.limit} left`
+                            : `${allowance.limit} per day`}
+                      </Typography>
+                    </View>
+                    {!allowance.unlimited && allowance.limit > 0 ? (
+                      <View style={styles.progressTrack}>
                         <View
                           style={[
-                            styles.radioCircle,
-                            isSelected && styles.radioCircleSelected,
-                          ]}>
-                          {isSelected ? <View style={styles.radioDot} /> : null}
-                        </View>
-                        <Typography
-                          fixed
-                          size={16}
-                          fFamily="spaceGroteskBold700"
-                          color={isSelected ? COLORS.primary : COLORS.foreground}>
-                          {item.name}
-                        </Typography>
-                      </View>
-
-                      {isCurrentPlan ? (
-                        <View style={styles.unavailableBadge}>
-                          <Typography
-                            fixed
-                            size={10}
-                            fFamily="interSemiBold600"
-                            color={COLORS.success}
-                            textTransform="uppercase">
-                            Current plan
-                          </Typography>
-                        </View>
-                      ) : changeType ? (
-                        <View style={styles.trialBadge}>
-                          <Typography
-                            fixed
-                            size={10}
-                            fFamily="interSemiBold600"
-                            color={COLORS.primary}
-                            textTransform="uppercase"
-                            style={styles.track}>
-                            {changeType === 'upgrade'
-                              ? 'Upgrade'
-                              : changeType === 'downgrade'
-                                ? 'Downgrade'
-                                : 'Switch'}
-                          </Typography>
-                        </View>
-                      ) : hasTrial ? (
-                        <View style={styles.trialBadge}>
-                          <Typography
-                            fixed
-                            size={10}
-                            fFamily="interSemiBold600"
-                            color={COLORS.primary}
-                            textTransform="uppercase"
-                            style={styles.track}>
-                            {item.trialDays}-day trial
-                          </Typography>
-                        </View>
-                      ) : !item.isCheckoutReady ? (
-                        <View style={styles.unavailableBadge}>
-                          <Typography
-                            fixed
-                            size={10}
-                            fFamily="interSemiBold600"
-                            color={COLORS.mute}
-                            textTransform="uppercase">
-                            Unavailable
-                          </Typography>
-                        </View>
-                      ) : null}
-                    </View>
-
-                    <View style={styles.priceRowCompact}>
-                      <Typography
-                        fixed
-                        size={28}
-                        fFamily="spaceGroteskBold700"
-                        color={COLORS.foreground}>
-                        {String(formattedPrice).replace(/\/mo$/i, '').replace(/\/yr$/i, '')}
-                      </Typography>
-                      <Typography
-                        fixed
-                        size={13}
-                        fFamily="interSemiBold600"
-                        color={COLORS.mute}
-                        mL={6}>
-                        {item.billingCycle === 'yearly' ? '/ year' : '/ month'}
-                      </Typography>
-                    </View>
-
-                    {item.description && item.description.length > 0 ? (
-                      <View style={styles.packageBullets}>
-                        {item.description.map((bullet, idx) => (
-                          <View key={`${bullet}-${idx}`} style={styles.bulletRow}>
-                            <Icon.Check size={14} color={COLORS.primary} strokeWidth={2.5} />
-                            <Typography fixed size={13} color={COLORS.body} style={styles.bulletText}>
-                              {bullet}
-                            </Typography>
-                          </View>
-                        ))}
+                            styles.progressFill,
+                            { width: `${allowancePercent}%` },
+                            allowancePercent >= 90 && styles.progressFillWarn,
+                          ]}
+                        />
                       </View>
                     ) : null}
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
+                    {allowance.resetsAt ? (
+                      <Typography role="micro" color={COLORS.mute} mT={8}>
+                        Resets {formatTime(allowance.resetsAt)}
+                      </Typography>
+                    ) : null}
+                  </Surface>
+                ) : messageAllowanceText ? (
+                  <Surface variant="sunken" padding={14} radius={RADIUS.lg} style={styles.allowanceBox}>
+                    <Typography role="caption" color={COLORS.body}>
+                      {messageAllowanceText}
+                    </Typography>
+                  </Surface>
+                ) : null}
 
-            {packages.length > 1 ? (
-              <View style={styles.paginationDots}>
-                {packages.map((item, index) => {
-                  const isSelected = selectedPackage?.id === item.id;
-                  return (
-                    <Pressable
-                      key={item.id}
-                      hitSlop={8}
-                      onPress={() => handleSelectPackage(item, index)}
-                      style={[styles.dot, isSelected && styles.activeDot]}
+                {subscription?.paymentMethod?.lastFour ? (
+                  <View style={styles.paymentRow}>
+                    <Icon.CreditCard size={18} color={COLORS.body} />
+                    <Badge
+                      size="sm"
+                      tone="neutral"
+                      label={String(subscription.paymentMethod.type || 'card')}
                     />
+                    <Typography role="bodyS" color={COLORS.foreground}>
+                      •••• {subscription.paymentMethod.lastFour}
+                    </Typography>
+                  </View>
+                ) : null}
+
+                {displayPackage?.description?.length > 0 ? (
+                  <BulletList
+                    items={displayPackage.description}
+                    style={styles.currentBullets}
+                  />
+                ) : null}
+              </View>
+            </Surface>
+
+            {/* Change plan */}
+            {otherPackages.length > 0 ? (
+              <View style={styles.section}>
+                <SectionHeader size="md" title="Change plan" mB={6} />
+                <Typography role="caption" color={COLORS.mute} mB={14}>
+                  Changes apply immediately. Stripe prorates the difference.
+                </Typography>
+
+                {otherPackages.map(item => {
+                  const isSelected = selectedPackage?.id === item.id;
+                  const unavailable = !item.isCheckoutReady;
+                  const changeType = getPlanChangeType(displayPackage, item);
+                  const delta =
+                    getMonthlyEquivalentPrice(item) -
+                    getMonthlyEquivalentPrice(displayPackage);
+                  const deltaText = unavailable
+                    ? 'Currently unavailable'
+                    : changeType === 'upgrade'
+                      ? `+${formatMoney(delta, item.currency)} / mo`
+                      : changeType === 'downgrade'
+                        ? `Save ${formatMoney(Math.abs(delta), item.currency)} / mo`
+                        : 'Same monthly price';
+
+                  return (
+                    <Surface
+                      key={item.id}
+                      variant="raised"
+                      disabled={unavailable}
+                      onPress={() => handleSelectPackage(item)}
+                      style={[
+                        styles.planRow,
+                        isSelected && styles.planRowSelected,
+                        unavailable && styles.disabledCard,
+                      ]}>
+                      <View style={styles.planRowTop}>
+                        <Radio selected={isSelected} />
+
+                        <View style={styles.flex1}>
+                          <View style={styles.planNameRow}>
+                            <Typography
+                              role="titleM"
+                              color={COLORS.foreground}
+                              numberOfLines={1}
+                              style={styles.planName}>
+                              {item.name}
+                            </Typography>
+                            {!unavailable ? (
+                              <Badge
+                                size="sm"
+                                tone={
+                                  changeType === 'upgrade'
+                                    ? 'primary'
+                                    : changeType === 'downgrade'
+                                      ? 'success'
+                                      : 'neutral'
+                                }
+                                icon={
+                                  changeType === 'upgrade' ? (
+                                    <Icon.ArrowUp size={10} color={COLORS.primary} strokeWidth={2.5} />
+                                  ) : changeType === 'downgrade' ? (
+                                    <Icon.ArrowDown size={10} color={COLORS.success} strokeWidth={2.5} />
+                                  ) : null
+                                }
+                                label={
+                                  changeType === 'upgrade'
+                                    ? 'Upgrade'
+                                    : changeType === 'downgrade'
+                                      ? 'Downgrade'
+                                      : 'Switch'
+                                }
+                              />
+                            ) : null}
+                          </View>
+                          <Typography
+                            role="caption"
+                            color={
+                              changeType === 'downgrade' && !unavailable
+                                ? COLORS.success
+                                : COLORS.mute
+                            }
+                            mT={3}>
+                            {deltaText}
+                          </Typography>
+                          {item.messageLimitLabel ? (
+                            <Typography role="micro" color={COLORS.mute} mT={3}>
+                              {item.messageLimitLabel}
+                            </Typography>
+                          ) : null}
+                        </View>
+
+                        <View style={styles.planPriceCol}>
+                          <Typography role="numeralS" color={COLORS.foreground} size={16}>
+                            {priceOnly(item)}
+                          </Typography>
+                          <Typography role="micro" color={COLORS.mute}>
+                            {item.billingCycle === 'yearly' ? 'per year' : 'per month'}
+                          </Typography>
+                        </View>
+                      </View>
+
+                      {isSelected && item.description?.length > 0 ? (
+                        <BulletList
+                          items={item.description}
+                          style={styles.planBullets}
+                        />
+                      ) : null}
+                    </Surface>
                   );
                 })}
               </View>
             ) : null}
 
-            {pendingWebhook ? (
-              <Typography fixed size={12} color={COLORS.primary} mT={10}>
-                Activation pending — tap Refresh status in a moment.
-              </Typography>
+            {/* Actions */}
+            {otherPackages.length > 0 ? (
+              <Button
+                size="lg"
+                label={
+                  selectedPackage
+                    ? getPlanChangeCtaLabel(displayPackage, selectedPackage)
+                    : 'Select a plan to change'
+                }
+                disabled={!canChangePlan}
+                loader={busy || changingPlan}
+                onPress={confirmChangePlan}
+                mt={8}
+              />
             ) : null}
 
-            <View style={styles.subscribeBtn}>
-              {isSubscribed ? (
-                <Button
-                  label={getPlanChangeCtaLabel(displayPkg, selectedPackage)}
-                  onPress={confirmChangePlan}
-                  disabled={
-                    !selectedPackage?.id ||
-                    !selectedPackage.isCheckoutReady ||
-                    selectedPackage.id === currentPackageId ||
-                    busy ||
-                    changingPlan
+            <Button
+              type={otherPackages.length > 0 ? 'outline' : 'primary'}
+              size="lg"
+              label="Payment methods & invoices"
+              icon={
+                <Icon.CreditCard
+                  size={16}
+                  color={
+                    otherPackages.length > 0
+                      ? COLORS.foreground
+                      : COLORS.primaryForeground
                   }
-                  loader={busy || changingPlan}
                 />
-              ) : (
+              }
+              disabled={openingPortal}
+              loader={openingPortal}
+              onPress={manageBilling}
+              mt={12}
+            />
+
+            {!subscription?.onGracePeriod ? (
+              <View style={styles.linkRow}>
                 <Button
-                  label={!selectedPackage ? 'Loading packages…' : ctaLabel}
-                  onPress={subscribe}
-                  disabled={!canCheckout || busy}
-                  loader={busy}
+                  type="ghost"
+                  size="sm"
+                  full={false}
+                  label={cancelling ? 'Cancelling…' : 'Cancel subscription'}
+                  textColor={COLORS.destructive}
+                  disabled={cancelling}
+                  onPress={cancel}
                 />
-              )}
+              </View>
+            ) : null}
+          </>
+        ) : (
+          <>
+            {/* Paywall carousel */}
+            <View style={styles.carouselContainer}>
+              <ScrollView
+                ref={carouselRef}
+                horizontal
+                pagingEnabled={false}
+                snapToInterval={SNAP_INTERVAL}
+                snapToAlignment="start"
+                decelerationRate="fast"
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.carouselScrollContent}
+                onMomentumScrollEnd={onMomentumScrollEnd}>
+                {packages.map((item, index) => {
+                  const isSelected = selectedPackage?.id === item.id;
+                  const hasTrial = item.trialDays > 0;
+                  return (
+                    <Surface
+                      key={item.id}
+                      variant="raised"
+                      radius={RADIUS.xl}
+                      sheen={isSelected}
+                      disabled={!item.isCheckoutReady}
+                      onPress={() => handleSelectPackage(item, index)}
+                      style={[
+                        styles.carouselCard,
+                        isSelected && styles.selectedCard,
+                        !item.isCheckoutReady && styles.disabledCard,
+                      ]}>
+                      <View style={styles.selectableCardHeader}>
+                        <View style={styles.radioAndTitle}>
+                          <Radio selected={isSelected} />
+                          <Typography
+                            role="titleM"
+                            color={COLORS.foreground}
+                            numberOfLines={1}
+                            style={styles.selectableCardName}>
+                            {item.name}
+                          </Typography>
+                        </View>
+                        {hasTrial ? (
+                          <Badge tone="gold" size="sm" label={`${item.trialDays}-day trial`} />
+                        ) : !item.isCheckoutReady ? (
+                          <Badge tone="neutral" size="sm" label="Unavailable" />
+                        ) : null}
+                      </View>
+
+                      <View style={styles.priceRow}>
+                        <Typography role="numeral" color={COLORS.foreground}>
+                          {priceOnly(item)}
+                        </Typography>
+                        <Typography role="caption" color={COLORS.mute}>
+                          {item.billingCycle === 'yearly' ? ' / year' : ' / month'}
+                        </Typography>
+                      </View>
+
+                      {item.messageLimitLabel ? (
+                        <Typography role="caption" color={COLORS.body} mT={6}>
+                          {item.messageLimitLabel}
+                        </Typography>
+                      ) : null}
+
+                      {item.description?.length > 0 ? (
+                        <BulletList items={item.description} style={styles.packageBullets} />
+                      ) : null}
+                    </Surface>
+                  );
+                })}
+              </ScrollView>
+
+              {packages.length > 1 ? (
+                <View style={styles.paginationDots}>
+                  {packages.map((item, index) => (
+                    <Pressable
+                      key={item.id}
+                      hitSlop={8}
+                      onPress={() => handleSelectPackage(item, index)}
+                      style={[
+                        styles.dot,
+                        selectedPackage?.id === item.id && styles.activeDot,
+                      ]}
+                    />
+                  ))}
+                </View>
+              ) : null}
+
+              {!packages.length && loading ? (
+                <View style={styles.loadingRow}>
+                  <ActivityIndicator color={COLORS.primary} />
+                  <Typography role="caption" color={COLORS.mute}>
+                    Loading packages…
+                  </Typography>
+                </View>
+              ) : null}
+
+              {!packages.length && packagesError ? (
+                <Typography role="caption" color={COLORS.destructive} mT={12}>
+                  Package details could not be loaded. Tap Refresh status.
+                </Typography>
+              ) : null}
             </View>
-            {!isSubscribed ? (
-              <Typography
-                fixed
-                size={11}
-                color={COLORS.mute}
-                textAlign="center"
-                mT={8}>
-                Accepts Credit/Debit Cards, Apple Pay & Cash App
+
+            {pendingWebhook ? (
+              <Typography role="caption" color={COLORS.warning} mB={12}>
+                Payment received. Activation is pending; refresh again shortly.
               </Typography>
             ) : null}
 
-            <Pressable
-              style={styles.restore}
-              hitSlop={8}
-              onPress={refreshStatus}>
-              <Typography
-                fixed
-                size={11}
-                fFamily="interSemiBold600"
-                color={COLORS.mute}
-                textTransform="uppercase"
-                textAlign="center"
-                style={styles.track}>
-                Refresh status
-              </Typography>
-            </Pressable>
-          </View>
-        ) : null}
+            <Button
+              size="lg"
+              label={selectedPackage ? subscribeCtaLabel(selectedPackage) : 'Select a package'}
+              disabled={!selectedPackage?.id || !selectedPackage.isCheckoutReady || busy}
+              loader={busy}
+              onPress={subscribe}
+            />
+            <Typography role="micro" color={COLORS.mute} textAlign="center" mT={12}>
+              Accepts Credit/Debit Cards, Apple Pay & Cash App
+            </Typography>
+          </>
+        )}
 
+        <View style={styles.refreshRow}>
+          <Button
+            type="ghost"
+            size="sm"
+            full={false}
+            label="Refresh status"
+            textColor={COLORS.mute}
+            icon={<Icon.Refresh size={14} color={COLORS.mute} />}
+            onPress={refreshStatus}
+          />
+        </View>
       </ScrollView>
+    </SafeAreaWrapper>
+  );
+};
 
-      <ScreenOverlayLoader visible={overlayBusy} />
+const SubscriptionUnavailable = ({ navigation }) => (
+  <SafeAreaWrapper edges={['top', 'bottom']} bgColor={COLORS.background}>
+    <View style={styles.errorPage}>
+      <EmptyState
+        icon={Icon.Lock}
+        title="Membership unavailable"
+        body="Membership is temporarily unavailable. Please check back later."
+        action={<Button label="Go back" onPress={() => navigation.goBack()} />}
+      />
     </View>
+  </SafeAreaWrapper>
+);
+
+const SubscriptionScreen = props => {
+  const { subscriptionEnabled } = useSubscriptionEnabled();
+
+  // Re-check GET /config every time the screen opens.
+  useEffect(() => {
+    refreshAppConfig();
+  }, []);
+
+  if (!subscriptionEnabled) {
+    return <SubscriptionUnavailable navigation={props.navigation} />;
+  }
+
+  return (
+    <SubscriptionErrorBoundary navigation={props.navigation}>
+      <SubscriptionContent {...props} />
+    </SubscriptionErrorBoundary>
   );
 };
 
 export default SubscriptionScreen;
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  bg: {
-    ...StyleSheet.absoluteFillObject,
-    width: '100%',
-    height: '100%',
-    opacity: 0.7,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingBottom: 8,
-    zIndex: 2,
-    ...Platform.select({
-      android: {elevation: 2},
-      default: {},
-    }),
-  },
-  spacer: {width: 20},
   scroll: {
     flex: 1,
-    zIndex: 2,
-    ...Platform.select({
-      android: {elevation: 2},
-      default: {},
-    }),
   },
-  body: {
+  content: {
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 40,
+  },
+  lead: {
+    maxWidth: 340,
+  },
+  errorPage: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
     paddingHorizontal: 24,
-    paddingTop: 12,
   },
-  preview: {
-    marginBottom: 24,
-    backgroundColor: 'rgba(20,20,20,0.8)',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.lg,
-    padding: 16,
-    overflow: 'hidden',
-    position: 'relative',
+  flex1: {
+    flex: 1,
+    minWidth: 0,
   },
-  previewShimmer: {marginBottom: 12},
-  previewLine: {marginBottom: 8},
-  previewLock: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  lockBox: {
-    width: 40,
-    height: 40,
-    borderWidth: 1,
-    borderColor: COLORS.primary,
-    borderRadius: RADIUS.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headline: {letterSpacing: -0.5},
-  lead: {maxWidth: 320},
-  carouselContainer: {
+  noticeBanner: {
     marginTop: 24,
   },
-  carouselScrollContent: {
-    gap: CARD_GAP,
-    paddingVertical: 4,
+  noticeAction: {
+    marginTop: 14,
   },
-  carouselCard: {
-    width: CARD_WIDTH,
-    backgroundColor: COLORS.elevated,
-    borderWidth: 1.5,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.xl,
-    padding: 16,
+  currentCard: {
+    marginTop: 24,
+    overflow: 'hidden',
+    borderColor: COLORS.goldBorder,
   },
-  carouselCardActive: {
-    borderColor: COLORS.primary,
-    backgroundColor: 'rgba(255, 126, 0, 0.06)',
+  currentBand: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 160,
   },
-  carouselCardDisabled: {
-    opacity: 0.5,
+  currentInner: {
+    padding: 20,
   },
-  cardHeaderRow: {
+  currentHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  currentPriceRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 6,
+    marginTop: 18,
+  },
+  allowanceBox: {
+    marginTop: 18,
+  },
+  allowanceHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 12,
   },
-  radioAndName: {
+  progressTrack: {
+    height: 6,
+    marginTop: 12,
+    borderRadius: RADIUS.pill,
+    backgroundColor: COLORS.hairlineStrong,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: RADIUS.pill,
+    backgroundColor: COLORS.primary,
+  },
+  progressFillWarn: {
+    backgroundColor: COLORS.warning,
+  },
+  paymentRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    flex: 1,
-    marginRight: 8,
+    gap: 10,
+    marginTop: 18,
   },
-  radioCircle: {
+  bullets: {
+    gap: 10,
+  },
+  currentBullets: {
+    marginTop: 18,
+    paddingTop: 18,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.hairline,
+  },
+  descRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+  },
+  descCheck: {
     width: 20,
     height: 20,
     borderRadius: 10,
-    borderWidth: 2,
-    borderColor: COLORS.mute,
+    backgroundColor: COLORS.primaryTint,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 10,
+    marginTop: 1,
   },
-  radioCircleSelected: {
+  descText: {
+    flex: 1,
+    minWidth: 0,
+  },
+  section: {
+    marginTop: 28,
+  },
+  planRow: {
+    marginBottom: 12,
+  },
+  planRowSelected: {
+    borderColor: COLORS.primary,
+    backgroundColor: COLORS.primaryTint,
+  },
+  disabledCard: {
+    opacity: 0.55,
+  },
+  planRowTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+  },
+  planNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexWrap: 'wrap',
+  },
+  planName: {
+    flexShrink: 1,
+  },
+  planPriceCol: {
+    alignItems: 'flex-end',
+    flexShrink: 0,
+  },
+  planBullets: {
+    marginTop: 14,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.hairline,
+  },
+  radioOuter: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: COLORS.hairlineStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+  },
+  radioOuterSelected: {
     borderColor: COLORS.primary,
   },
-  radioDot: {
+  radioInner: {
     width: 10,
     height: 10,
     borderRadius: 5,
     backgroundColor: COLORS.primary,
   },
-  trialBadge: {
-    backgroundColor: 'rgba(255, 126, 0, 0.12)',
-    borderColor: COLORS.primary,
-    borderWidth: 1,
-    borderRadius: RADIUS.full,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  unavailableBadge: {
-    backgroundColor: 'rgba(150, 150, 150, 0.12)',
-    borderColor: COLORS.mute,
-    borderWidth: 1,
-    borderRadius: RADIUS.full,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  priceRowCompact: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
+  linkRow: {
+    alignItems: 'center',
     marginTop: 8,
-    marginLeft: 30,
   },
-  packageBullets: {
-    marginTop: 12,
-    paddingTop: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: COLORS.border,
-    marginLeft: 30,
-    gap: 6,
+  carouselContainer: {
+    marginTop: 24,
+    marginBottom: 20,
   },
-  bulletRow: {
+  carouselScrollContent: {
+    paddingRight: 24,
+    paddingVertical: 6,
+  },
+  carouselCard: {
+    width: CARD_WIDTH,
+    marginRight: CARD_GAP,
+    padding: 20,
+  },
+  selectedCard: {
+    borderColor: COLORS.primary,
+    backgroundColor: COLORS.surfaceOverlay,
+  },
+  selectableCardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
   },
-  bulletText: {
-    marginLeft: 8,
+  radioAndTitle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
     flex: 1,
+    minWidth: 0,
+  },
+  selectableCardName: {
+    flexShrink: 1,
+  },
+  priceRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 4,
+    marginTop: 18,
+  },
+  packageBullets: {
+    marginTop: 18,
+    paddingTop: 18,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.hairline,
   },
   paginationDots: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'center',
+    alignItems: 'center',
+    gap: 6,
     marginTop: 14,
-    marginBottom: 4,
-    gap: 8,
   },
   dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: COLORS.border,
+    width: 6,
+    height: 6,
+    borderRadius: RADIUS.pill,
+    backgroundColor: COLORS.hairlineStrong,
   },
   activeDot: {
     width: 22,
     backgroundColor: COLORS.primary,
   },
-  perks: {marginTop: 8},
-  perk: {
+  loadingRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 12,
+    gap: 10,
+    paddingVertical: 24,
   },
-  perkText: {marginLeft: 12},
-  priceCard: {
-    marginTop: 24,
-    marginBottom: 8,
-    backgroundColor: COLORS.elevated,
-    borderWidth: 1,
-    borderColor: COLORS.primary,
-    borderRadius: RADIUS.lg,
-    padding: 20,
-  },
-  priceRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-  },
-  priceCopy: {flex: 1, minWidth: 0, paddingRight: 12},
-  badge: {
-    borderWidth: 1,
-    borderColor: COLORS.primary,
-    borderRadius: RADIUS.full,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  badgeSubscribed: {
-    backgroundColor: 'rgba(61, 220, 132, 0.12)',
-  },
-  badgeWarn: {
-    backgroundColor: 'rgba(234, 88, 12, 0.12)',
-  },
-  track: {letterSpacing: 0.88},
-  subscribeBtn: {marginTop: 16},
-  secondaryBtn: {marginTop: 10},
-  restore: {
-    marginTop: 12,
+  refreshRow: {
     alignItems: 'center',
+    marginTop: 20,
   },
 });

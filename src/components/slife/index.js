@@ -12,6 +12,15 @@ import EducationsEditor from './EducationsEditor';
 import ConnectRequestModal from './ConnectRequestModal';
 import ReportMemberModal from './ReportMemberModal';
 import ProfilePhotoSheet from './ProfilePhotoSheet';
+import Badge from './Badge';
+import Surface from './Surface';
+import IconButton from './IconButton';
+import Divider from './Divider';
+import EmptyState from './EmptyState';
+import SectionHeader from './SectionHeader';
+import SegmentedControl from './SegmentedControl';
+import ListRow from './ListRow';
+import BottomSheet from './BottomSheet';
 
 export {
   Icon,
@@ -28,4 +37,13 @@ export {
   ConnectRequestModal,
   ReportMemberModal,
   ProfilePhotoSheet,
+  Badge,
+  Surface,
+  IconButton,
+  Divider,
+  EmptyState,
+  SectionHeader,
+  SegmentedControl,
+  ListRow,
+  BottomSheet,
 };

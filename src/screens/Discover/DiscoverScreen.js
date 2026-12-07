@@ -13,19 +13,27 @@ import {
   Avatar,
   Chip,
   ConnectRequestModal,
+  EmptyState,
   Icon,
+  IconButton,
+  SegmentedControl,
+  Surface,
   TopBar,
 } from '../../components/slife';
 import { COLORS, RADIUS } from '../../globalStyle/Theme';
 import { useCustomQuery } from '../../query/useCustomQuery';
 import { getMembers } from '../../api/memberService';
-import {
-  connectionCtaLabel,
-  mapMemberCard,
-} from '../../helpers/memberMapper';
+import { connectionCtaLabel, mapMemberCard } from '../../helpers/memberMapper';
 import { useSubscriptionMe } from '../../hooks/useSubscriptionMe';
+import { useTabBarInset } from '../../navigation/tabBarMetrics';
+
+const VIEW_OPTIONS = [
+  { id: 'list', icon: Icon.List },
+  { id: 'grid', icon: Icon.Grid },
+];
 
 const DiscoverScreen = ({ navigation, route }) => {
+  const tabInset = useTabBarInset();
   const [q, setQ] = useState('');
   const [debouncedQ, setDebouncedQ] = useState('');
   const [view, setView] = useState('list');
@@ -109,76 +117,61 @@ const DiscoverScreen = ({ navigation, route }) => {
         overline="The Directory"
         title="Discover Professionals"
         right={
-          <Pressable
-            onPress={openAdvancedFilters}
-            style={styles.filterAction}
-            hitSlop={8}>
-            {!isSubscribed && (
-              <Icon.Lock size={14} color={COLORS.primary} />
-            )}
-            <Icon.Filter size={20} color={COLORS.foreground} />
-          </Pressable>
+          <View style={styles.filterAction}>
+            {!isSubscribed && <Icon.Lock size={14} color={COLORS.primary} />}
+            <IconButton
+              icon={Icon.Filter}
+              variant="filled"
+              accessibilityLabel="Advanced filters"
+              onPress={openAdvancedFilters}
+            />
+          </View>
         }
       />
       <ScrollView
-        contentContainerStyle={styles.body}
+        contentContainerStyle={[styles.body, { paddingBottom: tabInset }]}
         keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}>
+        showsVerticalScrollIndicator={false}
+      >
         <TextField
           placeholder="Search by name, title or industry"
           value={q}
           onChangeText={setQ}
           mB={16}
+          leftIcon={<Icon.Search size={18} color={COLORS.mute} />}
         />
         {hasAdvancedFilters && (
-          <View style={styles.filterNote}>
-            <Typography fixed size={12} color={COLORS.body} LineHeight={18}>
+          <Surface
+            variant="tinted"
+            padding={12}
+            radius={RADIUS.md}
+            style={styles.filterNote}
+          >
+            <Typography role="caption" color={COLORS.body} LineHeight={18}>
               Advanced filters applied. These require subscription access on the
               server.
             </Typography>
             <Pressable
-              onPress={() =>
-                navigation.setParams({ filters: undefined })
-              }
-              style={styles.clearFilters}>
-              <Typography
-                fixed
-                size={11}
-                fFamily="interSemiBold600"
-                color={COLORS.primary}
-                textTransform="uppercase">
+              onPress={() => navigation.setParams({ filters: undefined })}
+              style={styles.clearFilters}
+            >
+              <Typography role="label" color={COLORS.primary}>
                 Clear filters
               </Typography>
             </Pressable>
-          </View>
+          </Surface>
         )}
         <View style={styles.metaRow}>
-          <Typography
-            fixed
-            size={12}
-            color={COLORS.mute}
-            textTransform="uppercase"
-            style={styles.track}>
+          <Typography role="label" color={COLORS.textTertiary}>
             {isLoading ? 'Loading…' : `${total} professionals`}
           </Typography>
-          <View style={styles.seg}>
-            {['list', 'grid'].map(v => (
-              <Pressable
-                key={v}
-                onPress={() => setView(v)}
-                style={[styles.segBtn, view === v && styles.segOn]}>
-                <Typography
-                  fixed
-                  size={11}
-                  fFamily="interSemiBold600"
-                  color={view === v ? COLORS.primaryForeground : COLORS.mute}
-                  textTransform="uppercase"
-                  style={styles.trackSmall}>
-                  {v}
-                </Typography>
-              </Pressable>
-            ))}
-          </View>
+          <SegmentedControl
+            size="sm"
+            options={VIEW_OPTIONS}
+            value={view}
+            onChange={setView}
+            style={styles.seg}
+          />
         </View>
 
         {(isLoading || isFetching) && (
@@ -186,105 +179,123 @@ const DiscoverScreen = ({ navigation, route }) => {
         )}
 
         {!isLoading && isError && (
-          <View style={styles.empty}>
-            <Typography fixed size={14} color={COLORS.body} textAlign="center">
-              Could not load members.
-            </Typography>
-            <Button label="Retry" onPress={() => refetch()} mt={16} />
-          </View>
+          <EmptyState
+            compact
+            tone="danger"
+            icon={Icon.Close}
+            title="Could not load members"
+            action={
+              <Button
+                type="outline"
+                size="sm"
+                full={false}
+                label="Retry"
+                onPress={() => refetch()}
+              />
+            }
+          />
         )}
 
         {!isLoading && !isError && members.length === 0 && (
-          <View style={styles.empty}>
-            <Typography fixed size={14} color={COLORS.mute} textAlign="center">
-              No members found.
-            </Typography>
-          </View>
+          <EmptyState
+            compact
+            icon={Icon.Search}
+            title="No members found"
+            body="Try a different name, title or industry."
+          />
         )}
 
-        {view === 'list'
-          ? members.map(p => (
-              <View key={p.id} style={styles.listCard}>
-                <Pressable onPress={() => openProfile(p)}>
-                  <Avatar src={p.avatar} size={56} tier={p.tier} />
-                </Pressable>
-                <View style={styles.listCopy}>
-                  <Typography
-                    fixed
-                    size={15}
-                    fFamily="interSemiBold600"
-                    color={COLORS.foreground}
-                    numberOfLines={1}
-                    onPress={() => openProfile(p)}>
-                    {p.name}
-                  </Typography>
-                  <Typography fixed size={12} color={COLORS.body} numberOfLines={1}>
-                    {p.headline || p.industry || 'Professional'}
-                  </Typography>
-                  <Typography fixed size={11} color={COLORS.mute} mT={4}>
-                    {[p.location, p.company].filter(Boolean).join(' · ') ||
-                      '—'}
-                  </Typography>
+        {view === 'list' ? (
+          members.map(p => (
+            <Surface key={p.id} variant="raised" style={styles.listCard}>
+              <Pressable onPress={() => openProfile(p)}>
+                <Avatar src={p.avatar} size={56} tier={p.tier} />
+              </Pressable>
+              <Pressable style={styles.listCopy} onPress={() => openProfile(p)}>
+                <Typography
+                  role="titleM"
+                  color={COLORS.foreground}
+                  numberOfLines={1}
+                >
+                  {p.name}
+                </Typography>
+                <Typography
+                  role="caption"
+                  color={COLORS.body}
+                  numberOfLines={1}
+                  mT={2}
+                >
+                  {p.headline || p.industry || 'Professional'}
+                </Typography>
+                <Typography role="micro" color={COLORS.mute} mT={4}>
+                  {[p.location, p.company].filter(Boolean).join(' · ') || '—'}
+                </Typography>
+              </Pressable>
+              {!isSubscribed && (
+                <View style={styles.profileLock}>
+                  <Icon.Lock size={13} color={COLORS.primary} />
                 </View>
+              )}
+              <View style={styles.connectBtn}>
+                <Button
+                  size="sm"
+                  label={connectLabel(p)}
+                  disabled={
+                    p.connection?.status === 'accepted' ||
+                    p.connection?.status === 'pending'
+                  }
+                  onPress={() => onConnectPress(p)}
+                />
+              </View>
+            </Surface>
+          ))
+        ) : (
+          <View style={styles.grid}>
+            {members.map(p => (
+              <Surface
+                key={p.id}
+                variant="raised"
+                onPress={() => openProfile(p)}
+                style={styles.gridCard}
+              >
                 {!isSubscribed && (
-                  <View style={styles.profileLock}>
-                    <Icon.Lock size={14} color={COLORS.primary} />
+                  <View style={styles.gridLock}>
+                    <Icon.Lock size={12} color={COLORS.primary} />
                   </View>
                 )}
-                <View style={styles.connectBtn}>
-                  <Button
-                    label={connectLabel(p)}
-                    disabled={
-                      p.connection?.status === 'accepted' ||
-                      p.connection?.status === 'pending'
-                    }
-                    onPress={() => onConnectPress(p)}
-                  />
-                </View>
-              </View>
-            ))
-          : (
-            <View style={styles.grid}>
-              {members.map(p => (
-                <Pressable
-                  key={p.id}
-                  style={styles.gridCard}
-                  onPress={() => openProfile(p)}>
-                  {!isSubscribed && (
-                    <View style={styles.gridLock}>
-                      <Icon.Lock size={13} color={COLORS.primary} />
-                    </View>
-                  )}
+                <View style={styles.gridInner}>
                   <Avatar src={p.avatar} size={72} tier={p.tier} />
                   <Typography
-                    fixed
-                    size={13}
-                    fFamily="interSemiBold600"
+                    role="titleS"
                     color={COLORS.foreground}
                     numberOfLines={1}
                     mT={12}
-                    textAlign="center">
+                    textAlign="center"
+                  >
                     {p.name}
                   </Typography>
                   <Typography
-                    fixed
-                    size={11}
+                    role="micro"
                     color={COLORS.body}
                     numberOfLines={2}
-                    textAlign="center">
+                    textAlign="center"
+                    mT={2}
+                  >
                     {p.headline || 'Professional'}
                   </Typography>
                   {!!p.industry && (
                     <Chip
+                      size="sm"
                       label={p.industry}
                       style={styles.industryChip}
-                      numberOfLines={2}
+                      numberOfLines={1}
                     />
                   )}
-                </Pressable>
-              ))}
-            </View>
-          )}
+                </View>
+              </Surface>
+            ))}
+          </View>
+        )}
       </ScrollView>
 
       <ConnectRequestModal
@@ -302,14 +313,15 @@ const styles = StyleSheet.create({
   filterAction: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 6,
   },
   profileLock: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     borderWidth: 1,
-    borderColor: COLORS.primary,
+    borderColor: COLORS.primaryBorder,
+    backgroundColor: COLORS.primaryTint,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -317,22 +329,18 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 10,
     right: 10,
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.background,
+    borderColor: COLORS.primaryBorder,
+    backgroundColor: COLORS.primaryTint,
     alignItems: 'center',
     justifyContent: 'center',
+    zIndex: 2,
   },
-  body: { padding: 20, paddingBottom: 40 },
+  body: { padding: 20, paddingTop: 8, paddingBottom: 40 },
   filterNote: {
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.md,
-    padding: 12,
     marginBottom: 16,
   },
   clearFilters: { marginTop: 8 },
@@ -342,46 +350,27 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 16,
   },
-  track: { letterSpacing: 0.88 },
-  trackSmall: { letterSpacing: 0.66 },
-  seg: {
-    flexDirection: 'row',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.sm,
-    overflow: 'hidden',
-  },
-  segBtn: { paddingHorizontal: 12, height: 32, justifyContent: 'center' },
-  segOn: { backgroundColor: COLORS.primary },
+  seg: { width: 104 },
   loader: { marginVertical: 24 },
-  empty: { paddingVertical: 40, alignItems: 'center' },
   listCard: {
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
-    padding: 16,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     marginBottom: 12,
   },
   listCopy: { flex: 1, minWidth: 0 },
-  connectBtn: { width: 110 },
+  connectBtn: { width: 104 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   gridCard: {
-    width: '47%',
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
-    padding: 16,
+    width: '47.5%',
+  },
+  gridInner: {
     alignItems: 'center',
   },
   industryChip: {
     alignSelf: 'stretch',
     marginRight: 0,
     marginBottom: 0,
-    marginTop: 8,
+    marginTop: 10,
   },
 });

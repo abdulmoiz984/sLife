@@ -3,9 +3,7 @@ import {
   View,
   Image,
   ScrollView,
-  Pressable,
   StyleSheet,
-  Platform,
   ActivityIndicator,
   Alert,
 } from 'react-native';
@@ -17,12 +15,15 @@ import {
   Avatar,
   Chip,
   ConnectRequestModal,
+  EmptyState,
   Icon,
+  IconButton,
   ReportMemberModal,
-  SectionLabel,
+  SectionHeader,
+  Surface,
   VerifiedBadge,
 } from '../../components/slife';
-import { COLORS, RADIUS } from '../../globalStyle/Theme';
+import { COLORS, GRADIENTS } from '../../globalStyle/Theme';
 import { onboardBoardroom } from '../../assets/images';
 import { useCustomQuery } from '../../query/useCustomQuery';
 import { useCustomMutation } from '../../query/useCustomMutation';
@@ -46,10 +47,7 @@ const ProfileScreen = ({ navigation, route }) => {
   const preview = route.params?.preview || {};
   const [showConnect, setShowConnect] = useState(false);
   const [showReport, setShowReport] = useState(false);
-  const {
-    isSubscribed,
-    isLoading: subscriptionLoading,
-  } = useSubscriptionMe();
+  const { isSubscribed, isLoading: subscriptionLoading } = useSubscriptionMe();
 
   const { data, isLoading, isError, error, refetch } = useCustomQuery({
     queryKey: ['member', memberId],
@@ -57,17 +55,13 @@ const ProfileScreen = ({ navigation, route }) => {
     enabled: !!memberId && isSubscribed,
   });
 
-  const person = useMemo(
-    () => mapMemberDetail(data?.member),
-    [data?.member],
-  );
+  const person = useMemo(() => mapMemberDetail(data?.member), [data?.member]);
 
   const connection = person?.connection;
   const cta = connectionCtaLabel(connection);
   const connected = connection?.status === 'accepted';
   const pending = connection?.status === 'pending';
-  const outgoingPending =
-    pending && connection?.direction === 'outgoing';
+  const outgoingPending = pending && connection?.direction === 'outgoing';
 
   const { mutateAsync: cancelReq, isPending: cancelling } = useCustomMutation({
     mutationFn: cancelConnection,
@@ -78,34 +72,30 @@ const ProfileScreen = ({ navigation, route }) => {
 
   const onPrimaryCta = () => {
     if (connected && connection?.id) {
-      Alert.alert(
-        'Remove connection',
-        `Disconnect from ${person.name}?`,
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Remove',
-            style: 'destructive',
-            onPress: async () => {
-              try {
-                const res = await disconnect(connection.id);
-                showMessage({
-                  type: 'success',
-                  message: res?.message || 'Connection removed.',
-                });
-                await invalidateConnectionQueries(memberId);
-              } catch (err) {
-                showMessage({
-                  type: 'danger',
-                  message:
-                    err?.response?.data?.message ||
-                    'Could not remove connection.',
-                });
-              }
-            },
+      Alert.alert('Remove connection', `Disconnect from ${person.name}?`, [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Remove',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const res = await disconnect(connection.id);
+              showMessage({
+                type: 'success',
+                message: res?.message || 'Connection removed.',
+              });
+              await invalidateConnectionQueries(memberId);
+            } catch (err) {
+              showMessage({
+                type: 'danger',
+                message:
+                  err?.response?.data?.message ||
+                  'Could not remove connection.',
+              });
+            }
           },
-        ],
-      );
+        },
+      ]);
       return;
     }
     if (outgoingPending && connection?.id) {
@@ -145,14 +135,19 @@ const ProfileScreen = ({ navigation, route }) => {
     return (
       <SafeAreaWrapper bgColor={COLORS.background}>
         <View style={styles.empty}>
-          <Typography
-            fixed
-            size={24}
-            fFamily="spaceGroteskBold700"
-            color={COLORS.foreground}>
-            Profile unavailable
-          </Typography>
-          <Button label="Back" onPress={() => navigation.goBack()} mt={24} />
+          <EmptyState
+            icon={Icon.User}
+            title="Profile unavailable"
+            action={
+              <Button
+                type="outline"
+                size="sm"
+                full={false}
+                label="Back"
+                onPress={() => navigation.goBack()}
+              />
+            }
+          />
         </View>
       </SafeAreaWrapper>
     );
@@ -173,39 +168,40 @@ const ProfileScreen = ({ navigation, route }) => {
       <SafeAreaWrapper edges={['top']} bgColor={COLORS.background}>
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.lockedScroll}>
+          contentContainerStyle={styles.lockedScroll}
+        >
           <View style={styles.lockedTop}>
-            <Pressable
+            <IconButton
+              icon={Icon.ArrowLeft}
+              variant="outline"
+              accessibilityLabel="Back"
               onPress={() => navigation.goBack()}
               style={styles.lockedBack}
-              hitSlop={8}>
-              <Icon.ArrowLeft size={20} color={COLORS.foreground} />
-            </Pressable>
-            <Avatar src={preview.avatar} size={88} tier={preview.tier} />
+            />
+            <Avatar src={preview.avatar} size={92} tier={preview.tier} />
             <Typography
-              fixed
-              size={24}
-              fFamily="spaceGroteskBold700"
+              role="displayL"
               color={COLORS.foreground}
               textAlign="center"
-              mT={14}>
+              mT={14}
+            >
               {preview.name || 'Member profile'}
             </Typography>
             <Typography
-              fixed
-              size={14}
+              role="bodyS"
               color={COLORS.body}
               textAlign="center"
-              mT={5}>
-              {preview.headline || preview.industry || 'SLife professional'}
+              mT={5}
+            >
+              {preview.headline || preview.industry || 'S-Life professional'}
             </Typography>
             {!!preview.location && (
               <Typography
-                fixed
-                size={12}
+                role="caption"
                 color={COLORS.mute}
                 textAlign="center"
-                mT={6}>
+                mT={6}
+              >
                 {preview.location}
               </Typography>
             )}
@@ -224,34 +220,26 @@ const ProfileScreen = ({ navigation, route }) => {
   }
 
   if (isError || !person) {
-    const message =
-      error?.response?.data?.message || 'Profile unavailable';
+    const message = error?.response?.data?.message || 'Profile unavailable';
     return (
       <SafeAreaWrapper bgColor={COLORS.background}>
         <View style={styles.empty}>
-          <Typography
-            fixed
-            size={11}
-            fFamily="spaceGroteskSemiBold600"
-            color={COLORS.primary}
-            textTransform="uppercase">
-            Not found
-          </Typography>
-          <Typography
-            fixed
-            size={24}
-            fFamily="spaceGroteskBold700"
-            color={COLORS.foreground}
-            mT={8}
-            textAlign="center">
-            {message}
-          </Typography>
-          <Button label="Retry" onPress={() => refetch()} mt={16} />
-          <Button
-            type="outline"
-            label="Back to Discover"
-            onPress={() => navigation.goBack()}
-            mt={12}
+          <EmptyState
+            tone="danger"
+            icon={Icon.User}
+            title={message}
+            body="This member could not be loaded right now."
+            action={
+              <View style={styles.emptyActions}>
+                <Button label="Retry" onPress={() => refetch()} />
+                <Button
+                  type="outline"
+                  label="Back to Discover"
+                  onPress={() => navigation.goBack()}
+                  mt={12}
+                />
+              </View>
+            }
           />
         </View>
       </SafeAreaWrapper>
@@ -262,7 +250,8 @@ const ProfileScreen = ({ navigation, route }) => {
     <SafeAreaWrapper edges={['top']} bgColor={COLORS.background}>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scroll}>
+        contentContainerStyle={styles.scroll}
+      >
         <View>
           <View style={styles.coverWrap}>
             <Image
@@ -271,16 +260,20 @@ const ProfileScreen = ({ navigation, route }) => {
               resizeMode="cover"
             />
             <LinearGradient
-              colors={['rgba(0,0,0,0.5)', COLORS.background]}
+              colors={GRADIENTS.heroCover}
               style={StyleSheet.absoluteFill}
             />
-            <Pressable
+            <IconButton
+              icon={Icon.ArrowLeft}
+              variant="glass"
+              accessibilityLabel="Back"
               onPress={() => navigation.goBack()}
               style={[styles.iconBtn, styles.leftBtn]}
-              hitSlop={8}>
-              <Icon.ArrowLeft size={20} color={COLORS.foreground} />
-            </Pressable>
-            <Pressable
+            />
+            <IconButton
+              icon={Icon.DotsV}
+              variant="glass"
+              accessibilityLabel="More"
               onPress={() =>
                 Alert.alert(person.name, undefined, [
                   {
@@ -292,9 +285,7 @@ const ProfileScreen = ({ navigation, route }) => {
                 ])
               }
               style={[styles.iconBtn, styles.rightBtn]}
-              hitSlop={8}>
-              <Icon.DotsV size={20} color={COLORS.foreground} />
-            </Pressable>
+            />
           </View>
           <View style={styles.avatarWrap}>
             <Avatar src={person.avatar} size={96} tier={person.tier} />
@@ -302,30 +293,26 @@ const ProfileScreen = ({ navigation, route }) => {
         </View>
 
         <View style={styles.intro}>
-          <Typography
-            fixed
-            size={24}
-            fFamily="spaceGroteskBold700"
-            color={COLORS.foreground}>
+          <Typography role="displayL" color={COLORS.foreground}>
             {person.name}
           </Typography>
           {!!person.headline && (
-            <Typography fixed size={14} color={COLORS.body} mT={4}>
+            <Typography role="body" color={COLORS.body} mT={4}>
               {person.headline}
             </Typography>
           )}
           <View style={styles.badge}>
             <VerifiedBadge tier={person.tier} />
           </View>
-          <View style={styles.meta}>
+          <Surface variant="flat" padding={14} style={styles.meta}>
             {(person.company || person.roleLabel) && (
               <View style={styles.metaItem}>
-                <Icon.Building size={16} color={COLORS.mute} />
+                <Icon.Building size={16} color={COLORS.primary} />
                 <Typography
-                  fixed
-                  size={13}
-                  color={COLORS.mute}
-                  style={styles.metaText}>
+                  role="bodyS"
+                  color={COLORS.foreground}
+                  style={styles.metaText}
+                >
                   {[person.roleLabel || person.headline, person.company]
                     .filter(Boolean)
                     .join(' · ')}
@@ -334,31 +321,27 @@ const ProfileScreen = ({ navigation, route }) => {
             )}
             {!!person.location && (
               <View style={styles.metaItem}>
-                <Icon.Pin size={16} color={COLORS.mute} />
-                <Typography fixed size={13} color={COLORS.mute}>
+                <Icon.Pin size={16} color={COLORS.primary} />
+                <Typography role="bodyS" color={COLORS.body}>
                   {person.location}
                 </Typography>
               </View>
             )}
             {person.yearsExperience != null && (
               <View style={styles.metaItem}>
-                <Icon.Sparkle size={16} color={COLORS.mute} />
-                <Typography fixed size={13} color={COLORS.mute}>
+                <Icon.Sparkle size={16} color={COLORS.primary} />
+                <Typography role="bodyS" color={COLORS.body}>
                   {person.yearsExperience} years experience
                 </Typography>
               </View>
             )}
-          </View>
+          </Surface>
 
           <View style={styles.ctaRow}>
             <View style={styles.col}>
               <Button
                 label={
-                  connected
-                    ? 'Disconnect'
-                    : outgoingPending
-                      ? 'Withdraw'
-                      : cta
+                  connected ? 'Disconnect' : outgoingPending ? 'Withdraw' : cta
                 }
                 type={connected || outgoingPending ? 'outline' : 'primary'}
                 loader={cancelling || removing}
@@ -366,29 +349,27 @@ const ProfileScreen = ({ navigation, route }) => {
               />
             </View>
             <View style={styles.col}>
-              <Pressable
+              <Button
+                type="outline"
+                label="Message"
                 disabled={!connected}
-                style={[styles.messageBtn, !connected && styles.messageDisabled]}
-                onPress={() => navigateToChat({ userId: person.id })}>
-                {!connected && <Icon.Lock size={16} color={COLORS.mute} />}
-                <Typography
-                  fixed
-                  size={12}
-                  fFamily="interSemiBold600"
-                  color={connected ? COLORS.foreground : COLORS.mute}
-                  textTransform="uppercase"
-                  style={styles.messageLabel}>
-                  Message
-                </Typography>
-              </Pressable>
+                icon={
+                  !connected ? (
+                    <Icon.Lock size={16} color={COLORS.mute} />
+                  ) : (
+                    <Icon.Message size={16} color={COLORS.foreground} />
+                  )
+                }
+                onPress={() => navigateToChat({ userId: person.id })}
+              />
             </View>
           </View>
         </View>
 
         {!!person.bio && (
           <View style={styles.section}>
-            <SectionLabel>About</SectionLabel>
-            <Typography fixed size={14} color={COLORS.body} LineHeight={22}>
+            <SectionHeader size="sm" title="About" mB={12} />
+            <Typography role="body" color={COLORS.body}>
               {person.bio}
             </Typography>
           </View>
@@ -396,7 +377,7 @@ const ProfileScreen = ({ navigation, route }) => {
 
         {person.interests?.length > 0 && (
           <View style={styles.section}>
-            <SectionLabel>Interests</SectionLabel>
+            <SectionHeader size="sm" title="Interests" mB={12} />
             <View style={styles.chips}>
               {person.interests.map(i => (
                 <Chip key={i} label={i} />
@@ -407,10 +388,10 @@ const ProfileScreen = ({ navigation, route }) => {
 
         {person.networkingGoals?.length > 0 && (
           <View style={styles.section}>
-            <SectionLabel>Networking goals</SectionLabel>
+            <SectionHeader size="sm" title="Networking goals" mB={12} />
             <View style={styles.chips}>
               {person.networkingGoals.map(g => (
-                <Chip key={g} label={g} />
+                <Chip key={g} label={g} active />
               ))}
             </View>
           </View>
@@ -418,39 +399,40 @@ const ProfileScreen = ({ navigation, route }) => {
 
         {person.education?.length > 0 && (
           <View style={styles.section}>
-            <SectionLabel>Education</SectionLabel>
+            <SectionHeader size="sm" title="Education" mB={12} />
             {person.education.map((e, idx) => (
-              <View key={`${e.school}-${idx}`} style={styles.eduCard}>
-                <Typography
-                  fixed
-                  size={14}
-                  fFamily="interSemiBold600"
-                  color={COLORS.foreground}>
+              <Surface
+                key={`${e.school}-${idx}`}
+                variant="raised"
+                padding={14}
+                style={styles.eduCard}
+              >
+                <Typography role="titleS" color={COLORS.foreground}>
                   {e.school}
                 </Typography>
-                <Typography fixed size={13} color={COLORS.body} mT={4}>
+                <Typography role="caption" color={COLORS.body} mT={4}>
                   {[e.degree, e.field].filter(Boolean).join(' · ')}
                 </Typography>
                 {!!e.period && (
-                  <Typography fixed size={12} color={COLORS.mute} mT={4}>
+                  <Typography role="micro" color={COLORS.mute} mT={4}>
                     {e.period}
                   </Typography>
                 )}
-              </View>
+              </Surface>
             ))}
           </View>
         )}
 
         {(person.linkedin || person.website) && (
           <View style={styles.section}>
-            <SectionLabel>Links</SectionLabel>
+            <SectionHeader size="sm" title="Links" mB={12} />
             {!!person.linkedin && (
-              <Typography fixed size={13} color={COLORS.primary} mB={8}>
+              <Typography role="caption" color={COLORS.primary} mB={8}>
                 {person.linkedin}
               </Typography>
             )}
             {!!person.website && (
-              <Typography fixed size={13} color={COLORS.primary}>
+              <Typography role="caption" color={COLORS.primary}>
                 {person.website}
               </Typography>
             )}
@@ -459,14 +441,14 @@ const ProfileScreen = ({ navigation, route }) => {
 
         {connected && (person.email || person.phone) && (
           <View style={styles.section}>
-            <SectionLabel>Contact</SectionLabel>
+            <SectionHeader size="sm" title="Contact" mB={12} />
             {!!person.email && (
-              <Typography fixed size={13} color={COLORS.body}>
+              <Typography role="bodyS" color={COLORS.body}>
                 {person.email}
               </Typography>
             )}
             {!!person.phone && (
-              <Typography fixed size={13} color={COLORS.body} mT={4}>
+              <Typography role="bodyS" color={COLORS.body} mT={4}>
                 {person.phone}
               </Typography>
             )}
@@ -497,21 +479,13 @@ const styles = StyleSheet.create({
   },
   lockedTop: {
     alignItems: 'center',
-    paddingTop: 34,
+    paddingTop: 40,
     paddingHorizontal: 24,
   },
   lockedBack: {
     position: 'absolute',
     left: 20,
-    top: 18,
-    width: 38,
-    height: 38,
-    borderRadius: RADIUS.full,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
+    top: 12,
   },
   scroll: {
     paddingBottom: 40,
@@ -520,31 +494,27 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 40,
+    padding: 24,
+  },
+  emptyActions: {
+    width: '100%',
+    maxWidth: 280,
   },
   coverWrap: {
-    height: 160,
+    height: 200,
     overflow: 'hidden',
     position: 'relative',
+    backgroundColor: COLORS.surface,
   },
   cover: {
     width: '100%',
     height: '100%',
-    opacity: 0.4,
+    opacity: 0.5,
   },
   iconBtn: {
     position: 'absolute',
-    top: 16,
-    padding: 4,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.sm,
+    top: 12,
     zIndex: 2,
-    ...Platform.select({
-      android: { elevation: 4 },
-      default: {},
-    }),
   },
   leftBtn: { left: 20 },
   rightBtn: { right: 20 },
@@ -558,16 +528,17 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   badge: {
-    marginTop: 8,
+    marginTop: 10,
+    flexDirection: 'row',
   },
   meta: {
-    marginTop: 12,
+    marginTop: 16,
+    gap: 10,
   },
   metaItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 6,
-    gap: 6,
+    gap: 10,
   },
   metaText: {
     flexShrink: 1,
@@ -575,26 +546,10 @@ const styles = StyleSheet.create({
   ctaRow: {
     marginTop: 20,
     flexDirection: 'row',
-    gap: 8,
+    gap: 10,
   },
   col: {
     flex: 1,
-  },
-  messageBtn: {
-    height: 44,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  messageDisabled: {
-    opacity: 0.7,
-  },
-  messageLabel: {
-    marginLeft: 8,
-    letterSpacing: 0.72,
   },
   section: {
     paddingHorizontal: 20,
@@ -605,11 +560,6 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   eduCard: {
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.surface,
-    padding: 14,
     marginBottom: 10,
   },
 });

@@ -1,29 +1,36 @@
 import React, { useCallback, useEffect, useMemo } from 'react';
-import {
-  View,
-  Pressable,
-  StyleSheet,
-  ActivityIndicator,
-} from 'react-native';
+import { View, StyleSheet, ActivityIndicator } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
 //------------------
 import { SafeAreaWrapper, Typography } from '../../atomComponents';
 import { Button } from '../../components';
-import { FullProfileView, Icon, Overline } from '../../components/slife';
+import {
+  EmptyState,
+  FullProfileView,
+  Icon,
+  IconButton,
+  Overline,
+  Surface,
+} from '../../components/slife';
 import { COLORS, RADIUS } from '../../globalStyle/Theme';
 import { mapOwnProfile } from '../../helpers/memberMapper';
 import { useCustomQuery } from '../../query/useCustomQuery';
 import { getProfile } from '../../api/profileService';
 import { setProfile } from '../../redux/slices/appSlice';
+import { useTabBarInset } from '../../navigation/tabBarMetrics';
 
 const membershipCopy = person => {
   const badge = person?.verificationBadgeLabel || person?.tier;
   if (person?.tier === 'Elite') {
-    return `You are ${badge || 'Elite Verified'}. Your profile is open to every kind of professional.`;
+    return `You are ${
+      badge || 'Elite Verified'
+    }. Your profile is open to every kind of professional.`;
   }
   if (person?.tier === 'Verified') {
-    return `You are ${badge || 'Verified'}. Keep your profile complete to unlock more matches.`;
+    return `You are ${
+      badge || 'Verified'
+    }. Keep your profile complete to unlock more matches.`;
   }
   if (person?.raw?.verification_submitted_at || person?.profileCompleted) {
     return 'Your profile is submitted. Verification is pending review.';
@@ -33,16 +40,11 @@ const membershipCopy = person => {
 
 const MeScreen = ({ navigation }) => {
   const dispatch = useDispatch();
+  const tabInset = useTabBarInset();
   const user = useSelector(state => state.app.user);
   const cachedProfile = useSelector(state => state.app.profile);
 
-  const {
-    data,
-    isLoading,
-    isError,
-    refetch,
-    isFetching,
-  } = useCustomQuery({
+  const { data, isLoading, isError, refetch, isFetching } = useCustomQuery({
     queryKey: ['profile', 'me'],
     queryFn: getProfile,
     placeholderData: cachedProfile
@@ -82,26 +84,41 @@ const MeScreen = ({ navigation }) => {
     return (
       <SafeAreaWrapper edges={['top']} bgColor={COLORS.background}>
         <View style={styles.center}>
-          <Typography fixed size={14} color={COLORS.body} textAlign="center">
-            Could not load your profile.
-          </Typography>
-          <Button label="Retry" onPress={() => refetch()} mt={16} />
+          <EmptyState
+            tone="danger"
+            icon={Icon.User}
+            title="Could not load your profile"
+            action={
+              <Button
+                type="outline"
+                size="sm"
+                full={false}
+                label="Retry"
+                onPress={() => refetch()}
+              />
+            }
+          />
         </View>
       </SafeAreaWrapper>
     );
   }
+
+  const elite = person.tier === 'Elite';
 
   return (
     <SafeAreaWrapper edges={['top']} bgColor={COLORS.background}>
       <FullProfileView
         person={person}
         showCompletion
+        contentBottomInset={tabInset}
         headerActions={
-          <Pressable
+          <IconButton
+            icon={Icon.Settings}
+            variant="glass"
+            accessibilityLabel="Settings"
             onPress={() => navigation.getParent()?.navigate('SettingsScreen')}
-            style={styles.settingsBtn}>
-            <Icon.Settings size={20} color={COLORS.foreground} />
-          </Pressable>
+            style={styles.settingsBtn}
+          />
         }
         actions={
           <View style={styles.actions}>
@@ -111,17 +128,34 @@ const MeScreen = ({ navigation }) => {
                 style={styles.refreshSpinner}
               />
             ) : null}
-            <View style={styles.memberCard}>
-              <View style={styles.shieldIconBox}>
-                <Icon.Check size={16} color={COLORS.primary} strokeWidth={2.5} />
+            <Surface
+              variant={elite ? 'gold' : 'tinted'}
+              radius={RADIUS.lg}
+              shadow={false}
+              style={styles.memberCard}
+            >
+              <View
+                style={[styles.shieldIconBox, elite && styles.shieldIconGold]}
+              >
+                {elite ? (
+                  <Icon.Crown size={16} color={COLORS.gold} strokeWidth={2} />
+                ) : (
+                  <Icon.Check
+                    size={16}
+                    color={COLORS.primary}
+                    strokeWidth={2.5}
+                  />
+                )}
               </View>
               <View style={styles.memberCopy}>
-                <Overline style={styles.memberOverline}>Membership status</Overline>
-                <Typography fixed size={13} color={COLORS.foreground} mT={2} LineHeight={18}>
+                <Overline color={elite ? COLORS.gold : COLORS.primary}>
+                  Membership status
+                </Overline>
+                <Typography role="caption" color={COLORS.foreground} mT={4}>
                   {membershipCopy(person)}
                 </Typography>
               </View>
-            </View>
+            </Surface>
 
             <View style={styles.btnRow}>
               <View style={styles.btnCol}>
@@ -164,41 +198,29 @@ const styles = StyleSheet.create({
     top: 16,
     right: 20,
     zIndex: 10,
-    width: 38,
-    height: 38,
-    borderRadius: RADIUS.full,
-    backgroundColor: 'rgba(0, 0, 0, 0.65)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.15)',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   actions: { gap: 12 },
   refreshSpinner: { marginBottom: 8 },
   memberCard: {
-    borderWidth: 1,
-    borderColor: 'rgba(241, 0, 0, 0.35)',
-    backgroundColor: 'rgba(241, 0, 0, 0.06)',
-    borderRadius: RADIUS.lg,
-    padding: 16,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
   },
   shieldIconBox: {
-    width: 36,
-    height: 36,
+    width: 38,
+    height: 38,
     borderRadius: RADIUS.md,
-    backgroundColor: 'rgba(241, 0, 0, 0.12)',
+    backgroundColor: COLORS.primarySoft,
     borderWidth: 1,
-    borderColor: 'rgba(241, 0, 0, 0.4)',
+    borderColor: COLORS.primaryBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  memberCopy: { flex: 1 },
-  memberOverline: {
-    letterSpacing: 0.88,
+  shieldIconGold: {
+    backgroundColor: COLORS.goldSoft,
+    borderColor: COLORS.goldBorder,
   },
+  memberCopy: { flex: 1 },
   btnRow: {
     flexDirection: 'row',
     gap: 12,

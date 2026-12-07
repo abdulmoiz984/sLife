@@ -1,7 +1,11 @@
 import React from 'react';
 import { ScrollView, StyleSheet, View, Keyboard } from 'react-native';
 //------------------
-import { FormController, SafeAreaWrapper, Typography } from '../../atomComponents';
+import {
+  FormController,
+  SafeAreaWrapper,
+  Typography,
+} from '../../atomComponents';
 import {
   Button,
   AppLogo,
@@ -29,7 +33,11 @@ const ForgotPasswordScreen = ({ navigation }) => {
       navigation.replace('VerifyResetOtpScreen', { email: values?.email });
     },
     onError: response => {
-      if (response?.status === 422 && response?.data?.message && !response?.data?.errors) {
+      if (
+        response?.status === 422 &&
+        response?.data?.message &&
+        !response?.data?.errors
+      ) {
         showMessage({ type: 'danger', message: response.data.message });
       }
     },
@@ -50,39 +58,41 @@ const ForgotPasswordScreen = ({ navigation }) => {
       <ScrollView
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}>
+        showsVerticalScrollIndicator={false}
+      >
         <AuthBackLink onPress={() => navigation.goBack()} />
 
         <View style={styles.logoWrap}>
-          <AppLogo size={72} />
+          <AppLogo size={64} />
         </View>
 
         <Overline textAlign="center">Account recovery</Overline>
         <Typography
-          fixed
-          fFamily="spaceGroteskBold700"
-          size={28}
+          role="displayL"
           color={COLORS.foreground}
           textAlign="center"
-          mT={8}>
+          mT={8}
+        >
           Reset password.
         </Typography>
         <Typography
-          fixed
-          size={14}
+          role="bodyS"
           color={COLORS.body}
           textAlign="center"
-          mT={12}
-          LineHeight={20}
-          style={styles.sub}>
+          mT={10}
+          style={styles.sub}
+        >
           Enter your email and we'll send a 6-digit OTP. Codes expire in 10
           minutes.
         </Typography>
 
         <FormController
           initialValues={{ email: '' }}
-          validationSchema={validatoinSchema.authValidations.ForgotPasswordSchema}
-          onSubmit={handleForgotPassword}>
+          validationSchema={
+            validatoinSchema.authValidations.ForgotPasswordSchema
+          }
+          onSubmit={handleForgotPassword}
+        >
           {({ handleSubmit, handleChange, handleBlur, values, errors }) => (
             <View style={styles.form}>
               <TextField
@@ -95,10 +105,7 @@ const ForgotPasswordScreen = ({ navigation }) => {
                 keyboardType="email-address"
                 autoCapitalize="none"
               />
-              <Button
-                label="Send OTP"
-                onPress={handleSubmit}
-              />
+              <Button label="Send OTP" size="lg" onPress={handleSubmit} />
             </View>
           )}
         </FormController>
@@ -120,13 +127,13 @@ const styles = StyleSheet.create({
   logoWrap: {
     alignItems: 'center',
     paddingTop: 16,
-    paddingBottom: 24,
+    paddingBottom: 28,
   },
   sub: {
     maxWidth: 320,
     alignSelf: 'center',
   },
   form: {
-    marginTop: 40,
+    marginTop: 36,
   },
 });

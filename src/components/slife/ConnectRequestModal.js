@@ -1,21 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Modal,
   View,
-  Pressable,
   TextInput,
   StyleSheet,
   Platform,
-  KeyboardAvoidingView,
   Keyboard,
   ScrollView,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 //------------------
 import { Typography } from '../../atomComponents';
 import { Button, ScreenOverlayLoader } from '../../components';
-import Overline from './Overline';
-import { COLORS, RADIUS } from '../../globalStyle/Theme';
+import BottomSheet from './BottomSheet';
+import { COLORS, RADIUS, getFontStyle } from '../../globalStyle/Theme';
 import { useCustomMutation } from '../../query/useCustomMutation';
 import { createConnection } from '../../api/connectionService';
 import { invalidateConnectionQueries } from '../../helpers/connectionHelpers';
@@ -26,7 +22,6 @@ import { showMessage } from '../../utils';
  * `target` needs `{ id, name, headline? }`.
  */
 const ConnectRequestModal = ({ visible, target, onClose, onSuccess }) => {
-  const insets = useSafeAreaInsets();
   const [note, setNote] = useState('');
   const [keyboardPad, setKeyboardPad] = useState(0);
 
@@ -82,8 +77,7 @@ const ConnectRequestModal = ({ visible, target, onClose, onSuccess }) => {
       showMessage({
         type: 'danger',
         message:
-          err?.response?.data?.message ||
-          'Could not send connection request.',
+          err?.response?.data?.message || 'Could not send connection request.',
       });
     }
   };
@@ -95,128 +89,82 @@ const ConnectRequestModal = ({ visible, target, onClose, onSuccess }) => {
   };
 
   return (
-    <Modal
+    <BottomSheet
       visible={!!visible && !!target}
-      transparent
-      animationType="fade"
-      onRequestClose={close}
-      statusBarTranslucent>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={0}>
-        <Pressable style={styles.backdrop} onPress={close}>
-          <Pressable
-            style={[
-              styles.sheet,
-              {
-                paddingBottom: Math.max(insets.bottom, 16) + 8,
-                marginBottom: keyboardPad,
-              },
-            ]}
-            onPress={e => e.stopPropagation()}>
-            <View style={styles.handle} />
-            <Overline>Send request</Overline>
-            <Typography
-              fixed
-              size={18}
-              fFamily="spaceGroteskBold700"
-              color={COLORS.foreground}
-              mT={4}>
-              Connect with {target?.name?.split(' ')[0] || 'member'}
-            </Typography>
-            {!!target?.headline && (
-              <Typography fixed size={13} color={COLORS.body} mT={4}>
-                {target.headline}
-              </Typography>
-            )}
-            <ScrollView
-              keyboardShouldPersistTaps="handled"
-              bounces={false}
-              showsVerticalScrollIndicator={false}>
-              <TextInput
-                value={note}
-                onChangeText={setNote}
-                placeholder="Introduce yourself or share why you'd like to connect"
-                placeholderTextColor={COLORS.mute}
-                multiline
-                maxLength={500}
-                style={styles.note}
-                textAlignVertical="top"
-              />
-              <Typography fixed size={11} color={COLORS.mute} mT={4}>
-                {note.length}/500
-              </Typography>
-            </ScrollView>
-            <View style={styles.ctaRow}>
-              <View style={styles.ctaCol}>
-                <Button
-                  type="ghost"
-                  label="Cancel"
-                  onPress={close}
-                  textColor={COLORS.mute}
-                  disabled={isPending}
-                />
-              </View>
-              <View style={styles.ctaCol}>
-                <Button
-                  label="Send request"
-                  onPress={send}
-                  loader={isPending}
-                />
-              </View>
-            </View>
-          </Pressable>
-        </Pressable>
-      </KeyboardAvoidingView>
+      onClose={close}
+      keyboardAvoiding
+      overline="Send request"
+      title={`Connect with ${target?.name?.split(' ')[0] || 'member'}`}
+      subtitle={target?.headline || undefined}
+      sheetStyle={{ marginBottom: keyboardPad }}
+      footer={
+        <View style={styles.ctaRow}>
+          <View style={styles.ctaCol}>
+            <Button
+              type="ghost"
+              label="Cancel"
+              onPress={close}
+              textColor={COLORS.mute}
+              disabled={isPending}
+            />
+          </View>
+          <View style={styles.ctaCol}>
+            <Button label="Send request" onPress={send} loader={isPending} />
+          </View>
+        </View>
+      }
+    >
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        bounces={false}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.noteWrap}>
+          <TextInput
+            value={note}
+            onChangeText={setNote}
+            placeholder="Introduce yourself or share why you'd like to connect"
+            placeholderTextColor={COLORS.mute}
+            selectionColor={COLORS.primary}
+            multiline
+            maxLength={500}
+            style={styles.note}
+            textAlignVertical="top"
+          />
+        </View>
+        <Typography role="micro" color={COLORS.mute} mT={6} textAlign="right">
+          {note.length}/500
+        </Typography>
+      </ScrollView>
       <ScreenOverlayLoader visible={isPending} />
-    </Modal>
+    </BottomSheet>
   );
 };
 
 export default ConnectRequestModal;
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    justifyContent: 'flex-end',
-  },
-  sheet: {
-    backgroundColor: COLORS.elevated,
-    borderTopLeftRadius: RADIUS.xl,
-    borderTopRightRadius: RADIUS.xl,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    maxHeight: '90%',
-  },
-  handle: {
-    width: 48,
-    height: 4,
-    borderRadius: RADIUS.full,
-    backgroundColor: COLORS.border,
-    alignSelf: 'center',
-    marginBottom: 16,
+  noteWrap: {
+    minHeight: 120,
+    maxHeight: 180,
+    backgroundColor: COLORS.surfaceSunken,
+    borderWidth: 1,
+    borderColor: COLORS.hairline,
+    borderRadius: RADIUS.input,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
   },
   note: {
-    marginTop: 16,
-    minHeight: 112,
-    maxHeight: 160,
-    backgroundColor: COLORS.background,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
-    padding: 12,
+    flex: 1,
+    minHeight: 96,
     color: COLORS.foreground,
-    fontSize: 14,
+    fontSize: 15,
+    lineHeight: 21,
+    ...getFontStyle('interRegular400'),
   },
   ctaRow: {
-    marginTop: 16,
     flexDirection: 'row',
-    gap: 8,
+    gap: 10,
   },
   ctaCol: { flex: 1 },
 });

@@ -24,7 +24,8 @@ const EducationsScreen = ({ navigation }) => {
       edges={['top', 'bottom']}
       bgColor={COLORS.background}
       keyboardAvoid
-      keyboardVerticalOffset={0}>
+      keyboardVerticalOffset={0}
+    >
       <TopBar
         overline="Profile"
         title="Education"
@@ -37,13 +38,9 @@ const EducationsScreen = ({ navigation }) => {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
-        automaticallyAdjustKeyboardInsets>
-        <Typography
-          fixed
-          size={14}
-          color={COLORS.body}
-          mB={24}
-          LineHeight={20}>
+        automaticallyAdjustKeyboardInsets
+      >
+        <Typography role="bodyS" color={COLORS.body} mB={24}>
           Manage schools and programs on your profile. Changes sync to the
           server immediately.
         </Typography>

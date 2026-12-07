@@ -2,46 +2,35 @@ import React from 'react';
 import { Pressable, View, StyleSheet } from 'react-native';
 import { Typography } from '../../atomComponents';
 import { COLORS, RADIUS } from '../../globalStyle/Theme';
+import Badge from './Badge';
 import Icon from './Icon';
 
-const UploadTile = ({
-  label,
-  done,
-  onPress,
-  required,
-  fileName,
-  subtitle,
-}) => {
+const UploadTile = ({ label, done, onPress, required, fileName, subtitle }) => {
   return (
-    <Pressable onPress={onPress} style={styles.tile}>
-      <View style={styles.iconBox}>
-        <Icon.Doc size={20} color={COLORS.primary} />
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.tile,
+        done && styles.tileDone,
+        pressed && styles.pressed,
+      ]}
+    >
+      <View style={[styles.iconBox, done && styles.iconBoxDone]}>
+        <Icon.Doc size={20} color={done ? COLORS.primary : COLORS.body} />
       </View>
       <View style={styles.copy}>
-        <Typography
-          fixed
-          size={14}
-          fFamily="interSemiBold600"
-          color={COLORS.foreground}>
+        <Typography role="titleS" color={COLORS.foreground}>
           {label}
         </Typography>
-        <Typography fixed size={12} color={COLORS.mute} mT={2}>
-          {done
-            ? fileName || 'File selected'
-            : subtitle || 'Tap to upload'}
+        <Typography role="caption" color={COLORS.mute} mT={3} numberOfLines={1}>
+          {done ? fileName || 'File selected' : subtitle || 'Tap to upload'}
         </Typography>
       </View>
-      <View style={[styles.badge, done ? styles.badgeDone : styles.badgeIdle]}>
-        <Typography
-          fixed
-          size={10}
-          fFamily="interSemiBold600"
-          color={done ? COLORS.primary : COLORS.mute}
-          textTransform="uppercase"
-          style={styles.badgeText}>
-          {done ? 'Added' : required ? 'Required' : 'Optional'}
-        </Typography>
-      </View>
+      <Badge
+        size="sm"
+        tone={done ? 'primary' : required ? 'warning' : 'neutral'}
+        label={done ? 'Added' : required ? 'Required' : 'Optional'}
+      />
     </Pressable>
   );
 };
@@ -53,39 +42,36 @@ const styles = StyleSheet.create({
     width: '100%',
     backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
+    borderColor: COLORS.hairline,
+    borderRadius: RADIUS.card,
     padding: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16,
+    gap: 14,
     marginBottom: 12,
   },
+  tileDone: {
+    borderColor: COLORS.primaryBorder,
+    backgroundColor: COLORS.primaryTint,
+  },
+  pressed: {
+    opacity: 0.8,
+  },
   iconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: RADIUS.sm,
-    backgroundColor: COLORS.elevated,
+    width: 42,
+    height: 42,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.surfaceRaised,
+    borderWidth: 1,
+    borderColor: COLORS.hairline,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  iconBoxDone: {
+    borderColor: COLORS.primaryBorder,
   },
   copy: {
     flex: 1,
     minWidth: 0,
-  },
-  badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderWidth: 1,
-    borderRadius: RADIUS.full,
-  },
-  badgeDone: {
-    borderColor: COLORS.primary,
-  },
-  badgeIdle: {
-    borderColor: COLORS.border,
-  },
-  badgeText: {
-    letterSpacing: 0.8,
   },
 });

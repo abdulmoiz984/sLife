@@ -47,7 +47,7 @@ async function resolveUser(loginUser) {
 }
 
 /**
- * Post-login / session-restore success handler (ClayMaster pattern).
+ * Post-login / session-restore success handler.
  * Stores Sanctum token, hydrates Redux user, then routes.
  */
 export const onLoginSuccess = async (

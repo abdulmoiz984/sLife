@@ -193,6 +193,52 @@ const Icon = {
       />
     </>
   )),
+  ArrowUp: wrap((c, w) => (
+    <>
+      <Path d="M12 19V5" {...strokeProps(c, w)} />
+      <Path d="M5 12l7-7 7 7" {...strokeProps(c, w)} />
+    </>
+  )),
+  ArrowDown: wrap((c, w) => (
+    <>
+      <Path d="M12 5v14" {...strokeProps(c, w)} />
+      <Path d="M19 12l-7 7-7-7" {...strokeProps(c, w)} />
+    </>
+  )),
+  CreditCard: wrap((c, w) => (
+    <>
+      <Rect x="3" y="5" width="18" height="14" rx="2" {...strokeProps(c, w)} />
+      <Path d="M3 10h18M7 15h4" {...strokeProps(c, w)} />
+    </>
+  )),
+  Crown: wrap((c, w) => (
+    <>
+      <Path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 10H5z" {...strokeProps(c, w)} />
+      <Path d="M5 21h14" {...strokeProps(c, w)} />
+    </>
+  )),
+  Grid: wrap((c, w) => (
+    <>
+      <Rect x="4" y="4" width="7" height="7" rx="1.5" {...strokeProps(c, w)} />
+      <Rect x="13" y="4" width="7" height="7" rx="1.5" {...strokeProps(c, w)} />
+      <Rect x="4" y="13" width="7" height="7" rx="1.5" {...strokeProps(c, w)} />
+      <Rect x="13" y="13" width="7" height="7" rx="1.5" {...strokeProps(c, w)} />
+    </>
+  )),
+  List: wrap((c, w) => (
+    <>
+      <Path d="M9 6h12M9 12h12M9 18h12" {...strokeProps(c, w)} />
+      <Path d="M4 6h.01M4 12h.01M4 18h.01" {...strokeProps(c, w * 1.6)} />
+    </>
+  )),
+  Refresh: wrap((c, w) => (
+    <>
+      <Path d="M20 11a8 8 0 0 0-14.5-4.5L4 8" {...strokeProps(c, w)} />
+      <Path d="M4 4v4h4" {...strokeProps(c, w)} />
+      <Path d="M4 13a8 8 0 0 0 14.5 4.5L20 16" {...strokeProps(c, w)} />
+      <Path d="M20 20v-4h-4" {...strokeProps(c, w)} />
+    </>
+  )),
 };
 
 export default Icon;

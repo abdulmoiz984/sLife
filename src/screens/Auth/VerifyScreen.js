@@ -1,12 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  View,
-  ScrollView,
-  Pressable,
-  StyleSheet,
-  Image,
-  ActivityIndicator,
-} from 'react-native';
+import { View, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { useQueryClient } from '@tanstack/react-query';
 //------------------
@@ -15,18 +8,23 @@ import {
   Button,
   TextField,
   AppLogo,
-  RegisterProgressBar,
   ScreenOverlayLoader,
 } from '../../components';
 import {
   Icon,
-  Chip,
+  IconButton,
   Overline,
   UploadTile,
   EducationsEditor,
   ProfilePhotoSheet,
 } from '../../components/slife';
-import { COLORS, RADIUS } from '../../globalStyle/Theme';
+import {
+  WizardHeader,
+  PhotoPicker,
+  ChipGroupField,
+  OptionsWarning,
+} from '../../components/wizard';
+import { COLORS, RADIUS, SHADOW } from '../../globalStyle/Theme';
 import { useCustomQuery } from '../../query/useCustomQuery';
 import { useCustomMutation } from '../../query/useCustomMutation';
 import {
@@ -121,50 +119,53 @@ const VerifyScreen = ({ navigation }) => {
 
   const options = optionsRes?.options || emptyOptions;
 
-  const applyProfile = useCallback(profile => {
-    if (!profile) return;
-    dispatch(setProfile(profile));
+  const applyProfile = useCallback(
+    profile => {
+      if (!profile) return;
+      dispatch(setProfile(profile));
 
-    const b = profile.basic_info || {};
-    setFullName(b.full_name || reduxUser?.full_name || '');
-    setPhone(digitsOnly(b.phone_number || ''));
-    setLocation(b.location || '');
-    setPhotoUrl(b.profile_photo_url || null);
+      const b = profile.basic_info || {};
+      setFullName(b.full_name || reduxUser?.full_name || '');
+      setPhone(digitsOnly(b.phone_number || ''));
+      setLocation(b.location || '');
+      setPhotoUrl(b.profile_photo_url || null);
 
-    const p = profile.professional_info || {};
-    setTitle(p.professional_title || '');
-    setIndustry(p.industry || '');
-    setYears(
-      p.years_of_experience != null ? String(p.years_of_experience) : '',
-    );
-    setRole(p.professional_role || '');
+      const p = profile.professional_info || {};
+      setTitle(p.professional_title || '');
+      setIndustry(p.industry || '');
+      setYears(
+        p.years_of_experience != null ? String(p.years_of_experience) : '',
+      );
+      setRole(p.professional_role || '');
 
-    const o = profile.organization || {};
-    setCompany(o.company_name || '');
-    setOrgSize(o.organization_size || '');
-    setWebsite(o.website || '');
+      const o = profile.organization || {};
+      setCompany(o.company_name || '');
+      setOrgSize(o.organization_size || '');
+      setWebsite(o.website || '');
 
-    const v = profile.verification || {};
-    setLinkedin(v.linkedin_or_portfolio_url || '');
+      const v = profile.verification || {};
+      setLinkedin(v.linkedin_or_portfolio_url || '');
 
-    const bi = profile.bio_interests || {};
-    setBio(bi.bio || '');
-    setSelectedInterests(
-      (bi.interests || []).map(i => (typeof i === 'string' ? i : i.value)),
-    );
-    setSelectedGoals(
-      (profile.networking_goals || []).map(g =>
-        typeof g === 'string' ? g : g.value,
-      ),
-    );
+      const bi = profile.bio_interests || {};
+      setBio(bi.bio || '');
+      setSelectedInterests(
+        (bi.interests || []).map(i => (typeof i === 'string' ? i : i.value)),
+      );
+      setSelectedGoals(
+        (profile.networking_goals || []).map(g =>
+          typeof g === 'string' ? g : g.value,
+        ),
+      );
 
-    const nextStep = Math.min(Number(profile.onboarding_step) || 0, 5);
-    if (profile.profile_completed || profile.verification_submitted_at) {
-      setSubmitted(true);
-    } else {
-      setStep(nextStep);
-    }
-  }, [dispatch, reduxUser?.full_name]);
+      const nextStep = Math.min(Number(profile.onboarding_step) || 0, 5);
+      if (profile.profile_completed || profile.verification_submitted_at) {
+        setSubmitted(true);
+      } else {
+        setStep(nextStep);
+      }
+    },
+    [dispatch, reduxUser?.full_name],
+  );
 
   useEffect(() => {
     if (hydrated || !profileRes?.success || !profileRes?.profile) return;
@@ -173,15 +174,16 @@ const VerifyScreen = ({ navigation }) => {
   }, [profileRes, hydrated, applyProfile]);
 
   const toggleValue = (arr, setArr, value) => {
-    setArr(arr.includes(value) ? arr.filter(x => x !== value) : [...arr, value]);
+    setArr(
+      arr.includes(value) ? arr.filter(x => x !== value) : [...arr, value],
+    );
   };
 
   const optionsReadyForStep = useMemo(() => {
     switch (step) {
       case 1:
         return (
-          options.industries.length > 0 &&
-          options.professional_roles.length > 0
+          options.industries.length > 0 && options.professional_roles.length > 0
         );
       case 2:
         return true;
@@ -300,7 +302,7 @@ const VerifyScreen = ({ navigation }) => {
 
   const pickPhoto = () => {
     closePhotoSheet();
-    // Wait for sheet dismiss so the system picker presents cleanly (ClayMaster)
+    // Wait for sheet dismiss so the system picker presents cleanly
     setTimeout(async () => {
       const asset = await pickUploadAsset({ mediaType: 'photo' });
       if (asset) {
@@ -413,27 +415,27 @@ const VerifyScreen = ({ navigation }) => {
     return (
       <SafeAreaWrapper bgColor={COLORS.background}>
         <View style={styles.success}>
-          <View style={styles.checkSquare}>
-            <Icon.Check size={40} color={COLORS.primary} strokeWidth={2} />
+          <View style={styles.checkCircle}>
+            <Icon.Check size={36} color={COLORS.primary} strokeWidth={2} />
           </View>
-          <Overline textAlign="center">Submission received</Overline>
+          <Overline textAlign="center" color={COLORS.gold}>
+            Submission received
+          </Overline>
           <Typography
-            fixed
-            size={28}
-            fFamily="spaceGroteskBold700"
+            role="displayL"
             color={COLORS.foreground}
             textAlign="center"
-            mT={8}>
+            mT={10}
+          >
             Your profile is under review.
           </Typography>
           <Typography
-            fixed
-            size={14}
+            role="bodyS"
             color={COLORS.body}
             textAlign="center"
-            mT={16}
-            LineHeight={20}
-            style={styles.successBody}>
+            mT={14}
+            style={styles.successBody}
+          >
             Our verification team typically completes review within 24–48 hours.
             You will be notified as soon as your membership is approved.
           </Typography>
@@ -462,9 +464,16 @@ const VerifyScreen = ({ navigation }) => {
 
   return (
     <SafeAreaWrapper keyboardAvoid bgColor={COLORS.background}>
-      <View style={styles.header}>
-        <View style={styles.headerRow}>
-          <Pressable
+      <WizardHeader
+        step={step}
+        total={STEPS.length}
+        title={STEPS[step]}
+        subtitle="For every professional — developers, designers, doctors, lawyers, students, freelancers, and more."
+        left={
+          <IconButton
+            icon={Icon.ArrowLeft}
+            variant="outline"
+            accessibilityLabel="Back"
             onPress={() => {
               if (step > 0) {
                 setStep(step - 1);
@@ -474,35 +483,15 @@ const VerifyScreen = ({ navigation }) => {
                 navigation.replace('LoginScreen');
               }
             }}
-            hitSlop={8}
-            style={styles.iconBtn}>
-            <Icon.ArrowLeft size={20} color={COLORS.foreground} />
-          </Pressable>
-          <AppLogo size={28} />
-          <View style={styles.iconBtn} />
-        </View>
-        <RegisterProgressBar step={step + 1} total={STEPS.length} />
-        <Overline style={styles.stepKicker}>
-          Step {step + 1} of {STEPS.length}
-        </Overline>
-        <Typography
-          fixed
-          size={22}
-          fFamily="spaceGroteskBold700"
-          color={COLORS.foreground}
-          mT={4}>
-          {STEPS[step]}
-        </Typography>
-        <Typography fixed size={13} color={COLORS.body} mT={8}>
-          For every professional — developers, designers, doctors, lawyers,
-          students, freelancers, and more.
-        </Typography>
-      </View>
+          />
+        }
+        center={<AppLogo size={28} />}
+      />
 
       {bootLoading ? (
         <View style={styles.loader}>
           <ActivityIndicator color={COLORS.primary} />
-          <Typography fixed size={13} color={COLORS.body} mT={12}>
+          <Typography role="caption" color={COLORS.body} mT={12}>
             Loading profile…
           </Typography>
         </View>
@@ -511,59 +500,19 @@ const VerifyScreen = ({ navigation }) => {
           style={styles.flex}
           contentContainerStyle={styles.body}
           keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}>
+          showsVerticalScrollIndicator={false}
+        >
           {(optionsError ||
             (step !== 0 &&
               step !== 3 &&
               !optionsReadyForStep &&
               step !== 2)) && (
-            <View style={styles.warnBox}>
-              <Typography fixed size={13} color={COLORS.destructive} LineHeight={18}>
-                Server returned empty profile options for this step. Dropdowns
-                cannot be filled until the backend seeds industries, roles,
-                interests, and goals. See docs/api-issues.md.
-              </Typography>
-            </View>
+            <OptionsWarning message="Server returned empty profile options for this step. Dropdowns cannot be filled until the backend seeds industries, roles, interests, and goals. See docs/api-issues.md." />
           )}
 
           {step === 0 && (
             <>
-              <Pressable onPress={openPhotoSheet} style={styles.photoWrap}>
-                {photoUrl ? (
-                  <Image source={{ uri: photoUrl }} style={styles.photoImg} />
-                ) : (
-                  <View style={styles.photoBtn}>
-                    <Icon.Camera size={24} color={COLORS.primary} />
-                    <Typography
-                      fixed
-                      size={10}
-                      fFamily="interSemiBold600"
-                      color={COLORS.primary}
-                      textTransform="uppercase"
-                      mT={4}
-                      style={styles.track}>
-                      Add photo
-                    </Typography>
-                  </View>
-                )}
-                {!!photoUrl && (
-                  <View style={styles.cameraBadge} pointerEvents="none">
-                    <Icon.Camera size={14} color={COLORS.primary} />
-                  </View>
-                )}
-              </Pressable>
-              {!!photoUrl && (
-                <Pressable onPress={openPhotoSheet} style={styles.changePhoto}>
-                  <Typography
-                    fixed
-                    size={12}
-                    fFamily="interSemiBold600"
-                    color={COLORS.primary}
-                    textAlign="center">
-                    Change photo
-                  </Typography>
-                </Pressable>
-              )}
+              <PhotoPicker uri={photoUrl} onPress={openPhotoSheet} />
               <TextField
                 label="Full name"
                 placeholder="Jordan Everly"
@@ -601,26 +550,12 @@ const VerifyScreen = ({ navigation }) => {
                 value={title}
                 onChangeText={setTitle}
               />
-              <Typography
-                fixed
-                size={11}
-                fFamily="interSemiBold600"
-                color={COLORS.mute}
-                textTransform="uppercase"
-                mB={8}
-                style={styles.track}>
-                Industry
-              </Typography>
-              <View style={styles.chips}>
-                {options.industries.map(item => (
-                  <Chip
-                    key={item.value}
-                    label={item.label}
-                    active={industry === item.value}
-                    onPress={() => setIndustry(item.value)}
-                  />
-                ))}
-              </View>
+              <ChipGroupField
+                label="Industry"
+                options={options.industries}
+                value={industry}
+                onSelect={setIndustry}
+              />
               <TextField
                 label="Years of experience"
                 placeholder="5"
@@ -628,34 +563,20 @@ const VerifyScreen = ({ navigation }) => {
                 onChangeText={setYears}
                 keyboardType="number-pad"
               />
-              <Typography
-                fixed
-                size={11}
-                fFamily="interSemiBold600"
-                color={COLORS.mute}
-                textTransform="uppercase"
-                mB={8}
-                style={styles.track}>
-                Professional role
-              </Typography>
-              <View style={styles.chips}>
-                {options.professional_roles.map(item => (
-                  <Chip
-                    key={item.value}
-                    label={item.label}
-                    active={role === item.value}
-                    onPress={() => setRole(item.value)}
-                  />
-                ))}
-              </View>
+              <ChipGroupField
+                label="Professional role"
+                options={options.professional_roles}
+                value={role}
+                onSelect={setRole}
+              />
             </>
           )}
 
           {step === 2 && (
             <>
-              <Typography fixed size={13} color={COLORS.body} mB={16} LineHeight={20}>
-                Optional — add your company, clinic, firm, school, or leave blank
-                if you are a student or freelancer.
+              <Typography role="bodyS" color={COLORS.body} mB={16}>
+                Optional — add your company, clinic, firm, school, or leave
+                blank if you are a student or freelancer.
               </Typography>
               <TextField
                 label="Company / organization"
@@ -663,26 +584,12 @@ const VerifyScreen = ({ navigation }) => {
                 value={company}
                 onChangeText={setCompany}
               />
-              <Typography
-                fixed
-                size={11}
-                fFamily="interSemiBold600"
-                color={COLORS.mute}
-                textTransform="uppercase"
-                mB={8}
-                style={styles.track}>
-                Organization size
-              </Typography>
-              <View style={styles.chips}>
-                {options.organization_sizes.map(item => (
-                  <Chip
-                    key={item.value}
-                    label={item.label}
-                    active={orgSize === item.value}
-                    onPress={() => setOrgSize(item.value)}
-                  />
-                ))}
-              </View>
+              <ChipGroupField
+                label="Organization size"
+                options={options.organization_sizes}
+                value={orgSize}
+                onSelect={setOrgSize}
+              />
               <TextField
                 label="Website"
                 placeholder="https://"
@@ -691,17 +598,13 @@ const VerifyScreen = ({ navigation }) => {
                 autoCapitalize="none"
                 keyboardType="url"
               />
-              <Pressable onPress={skipOrganization} style={styles.skip}>
-                <Typography
-                  fixed
-                  size={12}
-                  fFamily="interSemiBold600"
-                  color={COLORS.mute}
-                  textTransform="uppercase"
-                  style={styles.track}>
-                  Skip for now
-                </Typography>
-              </Pressable>
+              <Button
+                type="ghost"
+                size="sm"
+                label="Skip for now"
+                textColor={COLORS.mute}
+                onPress={skipOrganization}
+              />
 
               <View style={styles.eduBlock}>
                 <EducationsEditor compact />
@@ -711,7 +614,7 @@ const VerifyScreen = ({ navigation }) => {
 
           {step === 3 && (
             <>
-              <Typography fixed size={13} color={COLORS.body} mB={16} LineHeight={20}>
+              <Typography role="bodyS" color={COLORS.body} mB={16}>
                 Add a LinkedIn or portfolio URL. Optional documents help verify
                 your professional identity.
               </Typography>
@@ -773,57 +676,41 @@ const VerifyScreen = ({ navigation }) => {
                 onChangeText={setBio}
                 multiline
                 maxLength={500}
+                mB={6}
               />
-              <Typography fixed size={11} color={COLORS.mute} mB={16}>
+              <Typography
+                role="micro"
+                color={COLORS.mute}
+                mB={18}
+                textAlign="right"
+              >
                 {(bio ?? '').length}/500
               </Typography>
-              <Typography
-                fixed
-                size={11}
-                fFamily="interSemiBold600"
-                color={COLORS.mute}
-                textTransform="uppercase"
-                mB={8}
-                style={styles.track}>
-                Professional interests — select at least 2
-              </Typography>
-              <View style={styles.chips}>
-                {options.interests.map(item => (
-                  <Chip
-                    key={item.value}
-                    label={item.label}
-                    active={selectedInterests.includes(item.value)}
-                    onPress={() =>
-                      toggleValue(
-                        selectedInterests,
-                        setSelectedInterests,
-                        item.value,
-                      )
-                    }
-                  />
-                ))}
-              </View>
+              <ChipGroupField
+                label="Professional interests"
+                hint="Select at least 2"
+                options={options.interests}
+                values={selectedInterests}
+                onSelect={value =>
+                  toggleValue(selectedInterests, setSelectedInterests, value)
+                }
+              />
             </>
           )}
 
           {step === 5 && (
             <>
-              <Typography fixed size={14} color={COLORS.body} mB={16} LineHeight={20}>
-                Tell us what you are looking for. We will tailor your matches for
-                jobs, clients, partnerships, mentorship, and more.
+              <Typography role="bodyS" color={COLORS.body} mB={16}>
+                Tell us what you are looking for. We will tailor your matches
+                for jobs, clients, partnerships, mentorship, and more.
               </Typography>
-              <View style={styles.chips}>
-                {options.networking_goals.map(item => (
-                  <Chip
-                    key={item.value}
-                    label={item.label}
-                    active={selectedGoals.includes(item.value)}
-                    onPress={() =>
-                      toggleValue(selectedGoals, setSelectedGoals, item.value)
-                    }
-                  />
-                ))}
-              </View>
+              <ChipGroupField
+                options={options.networking_goals}
+                values={selectedGoals}
+                onSelect={value =>
+                  toggleValue(selectedGoals, setSelectedGoals, value)
+                }
+              />
             </>
           )}
         </ScrollView>
@@ -831,10 +718,13 @@ const VerifyScreen = ({ navigation }) => {
 
       <View style={styles.footer}>
         <Button
+          size="lg"
           label={
             step === STEPS.length - 1 ? 'Submit for verification' : 'Continue'
           }
-          disabled={!canContinue || bootLoading || !optionsReadyForStep || saving}
+          disabled={
+            !canContinue || bootLoading || !optionsReadyForStep || saving
+          }
           onPress={submitStep}
         />
       </View>
@@ -853,28 +743,6 @@ const VerifyScreen = ({ navigation }) => {
 export default VerifyScreen;
 
 const styles = StyleSheet.create({
-  header: {
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 12,
-  },
-  iconBtn: {
-    width: 28,
-    height: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepKicker: {
-    marginTop: 12,
-  },
   flex: { flex: 1 },
   body: {
     paddingHorizontal: 20,
@@ -886,72 +754,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  warnBox: {
-    backgroundColor: 'rgba(229,72,77,0.12)',
-    borderWidth: 1,
-    borderColor: COLORS.destructive,
-    borderRadius: RADIUS.md,
-    padding: 12,
-    marginBottom: 16,
-  },
-  photoWrap: {
-    alignSelf: 'center',
-    marginBottom: 8,
-    marginTop: 8,
-  },
-  photoBtn: {
-    width: 112,
-    height: 112,
-    borderRadius: 56,
-    borderWidth: 2,
-    borderStyle: 'dashed',
-    borderColor: 'rgba(241,0,0,0.6)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  photoImg: {
-    width: 112,
-    height: 112,
-    borderRadius: 56,
-  },
-  cameraBadge: {
-    position: 'absolute',
-    right: 2,
-    bottom: 2,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: COLORS.elevated,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  changePhoto: {
-    marginBottom: 16,
-    paddingVertical: 4,
-  },
-  chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginBottom: 8,
-  },
-  skip: {
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   eduBlock: {
     marginTop: 24,
     paddingTop: 24,
     borderTopWidth: 1,
-    borderTopColor: COLORS.border,
+    borderTopColor: COLORS.hairline,
   },
-  track: { letterSpacing: 0.88 },
   footer: {
     padding: 20,
     borderTopWidth: 1,
-    borderTopColor: COLORS.border,
+    borderTopColor: COLORS.hairline,
     backgroundColor: COLORS.background,
   },
   success: {
@@ -960,22 +772,24 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 24,
   },
-  checkSquare: {
-    width: 80,
-    height: 80,
-    borderWidth: 2,
-    borderColor: COLORS.primary,
-    borderRadius: RADIUS.lg,
+  checkCircle: {
+    width: 84,
+    height: 84,
+    borderRadius: RADIUS.pill,
+    borderWidth: 1,
+    borderColor: COLORS.primaryBorder,
+    backgroundColor: COLORS.primaryTint,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 32,
+    marginBottom: 28,
+    ...SHADOW.glowPrimary,
   },
   successBody: {
     maxWidth: 320,
   },
   successBtns: {
-    marginTop: 40,
+    marginTop: 36,
     width: '100%',
-    maxWidth: 280,
+    maxWidth: 300,
   },
 });

@@ -51,8 +51,8 @@ export function showMessage({
         : type === 'danger'
           ? COLORS.destructive
           : type === 'warning'
-            ? COLORS.actionOrange
-            : COLORS.elevated);
+            ? COLORS.warning
+            : COLORS.surfaceOverlay);
 
   const textColor =
     color || (isCardToast ? COLORS.foreground : COLORS.white100);
@@ -80,12 +80,12 @@ export function showMessage({
     animated: true,
     animationDuration: 280,
     style: {
-      borderRadius: 14,
+      borderRadius: 18,
       paddingVertical: 14,
       paddingHorizontal: 16,
       minHeight: 52,
-      borderWidth: isCardToast ? 1 : 0,
-      borderColor: isCardToast ? COLORS.border : 'transparent',
+      borderWidth: 1,
+      borderColor: isCardToast ? COLORS.hairlineStrong : COLORS.hairline,
       ...TOAST_SHADOW,
     },
     titleStyle: {
@@ -176,7 +176,7 @@ export const digitsOnly = value => {
   return digits.slice(0, 10);
 };
 
-/** US local mask: 555-123-4567 (ClayMaster pattern). */
+/** US local mask: 555-123-4567. */
 export const maskPhoneNumber = input => {
   if (!input) return '';
   const digits = digitsOnly(input);

@@ -37,4 +37,13 @@ export {
   UploadTile,
   FullProfileView,
   ShimmerBlock,
+  Badge,
+  Surface,
+  IconButton,
+  Divider,
+  EmptyState,
+  SectionHeader,
+  SegmentedControl,
+  ListRow,
+  BottomSheet,
 } from './slife';

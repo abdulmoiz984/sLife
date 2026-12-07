@@ -1,14 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Modal,
   View,
-  Pressable,
   TextInput,
   StyleSheet,
   ScrollView,
   ActivityIndicator,
   Platform,
-  KeyboardAvoidingView,
   Keyboard,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,8 +13,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Typography } from '../../atomComponents';
 import { Button, ScreenOverlayLoader } from '../../components';
 import Chip from './Chip';
-import Overline from './Overline';
-import { COLORS, RADIUS } from '../../globalStyle/Theme';
+import BottomSheet from './BottomSheet';
+import SectionLabel from './SectionLabel';
+import { COLORS, RADIUS, getFontStyle } from '../../globalStyle/Theme';
 import { useCustomQuery } from '../../query/useCustomQuery';
 import { useCustomMutation } from '../../query/useCustomMutation';
 import { createReport, getReportReasons } from '../../api/reportService';
@@ -113,222 +111,159 @@ const ReportMemberModal = ({ visible, target, onClose, onSuccess }) => {
 
   const expanded = detailsFocused || keyboardHeight > 0;
   // Lift sheet with keyboard on both platforms (Modal often ignores adjustResize).
-  const sheetLift = keyboardHeight > 0 ? Math.max(keyboardHeight - insets.bottom, 0) : 0;
+  const sheetLift =
+    keyboardHeight > 0 ? Math.max(keyboardHeight - insets.bottom, 0) : 0;
 
   return (
-    <Modal
+    <BottomSheet
       visible={!!visible && !!target}
-      transparent
-      animationType="fade"
-      onRequestClose={close}
-      statusBarTranslucent>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={0}>
-        <Pressable style={styles.backdrop} onPress={close}>
-          <Pressable
-            style={[
-              styles.sheet,
-              expanded && styles.sheetExpanded,
-              {
-                paddingBottom: Math.max(insets.bottom, 16) + 8,
-                marginBottom: Platform.OS === 'android' ? sheetLift : 0,
-              },
-            ]}
-            onPress={e => e.stopPropagation()}>
-            <View style={styles.handle} />
-            <Overline>Safety</Overline>
-            <Typography
-              fixed
-              size={18}
-              fFamily="spaceGroteskBold700"
-              color={COLORS.foreground}
-              mT={4}>
-              Report {target?.name?.split(' ')[0] || 'member'}
-            </Typography>
-
-            {!expanded && (
-              <Typography
-                fixed
-                size={13}
-                color={COLORS.body}
-                mT={6}
-                LineHeight={18}>
-                Reports are reviewed by the S-Life team. False reports may
-                affect your membership.
-              </Typography>
-            )}
-
-            <ScrollView
-              style={[styles.scroll, expanded && styles.scrollExpanded]}
-              contentContainerStyle={styles.scrollBody}
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-              bounces={false}>
-              {!expanded && (
-                <>
-                  <Typography
-                    fixed
-                    size={11}
-                    fFamily="interSemiBold600"
-                    color={COLORS.mute}
-                    textTransform="uppercase"
-                    mB={8}
-                    style={styles.track}>
-                    Reason
-                  </Typography>
-                  {isLoading ? (
-                    <ActivityIndicator color={COLORS.primary} />
-                  ) : (
-                    <View style={styles.chips}>
-                      {reasons.map(item => (
-                        <Chip
-                          key={item.value}
-                          label={item.label}
-                          active={reason === item.value}
-                          onPress={() => setReason(item.value)}
-                        />
-                      ))}
-                    </View>
-                  )}
-                </>
-              )}
-
-              <Typography
-                fixed
-                size={11}
-                fFamily="interSemiBold600"
-                color={COLORS.mute}
-                textTransform="uppercase"
-                mT={expanded ? 0 : 8}
-                mB={8}
-                style={styles.track}>
-                Details (optional)
-              </Typography>
-              <TextInput
-                value={details}
-                onChangeText={setDetails}
-                placeholder="Add context that helps our review team"
-                placeholderTextColor={COLORS.mute}
-                multiline
-                maxLength={2000}
-                style={[styles.note, expanded && styles.noteExpanded]}
-                textAlignVertical="top"
-                onFocus={() => setDetailsFocused(true)}
-                onBlur={() => {
-                  if (!keyboardHeight) setDetailsFocused(false);
+      onClose={close}
+      keyboardAvoiding
+      overline="Safety"
+      title={`Report ${target?.name?.split(' ')[0] || 'member'}`}
+      subtitle={
+        expanded
+          ? undefined
+          : 'Reports are reviewed by the S-Life team. False reports may affect your membership.'
+      }
+      maxHeight={expanded ? '92%' : '78%'}
+      minHeight={expanded ? '58%' : undefined}
+      sheetStyle={{
+        marginBottom: Platform.OS === 'android' ? sheetLift : 0,
+      }}
+      footer={
+        <View style={styles.ctaRow}>
+          {expanded ? (
+            <View style={styles.ctaCol}>
+              <Button
+                type="ghost"
+                label="Back"
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setDetailsFocused(false);
                 }}
-                autoFocus={false}
+                textColor={COLORS.mute}
+                disabled={isPending}
               />
-              <Typography fixed size={11} color={COLORS.mute} mT={4}>
-                {details.length}/2000
-              </Typography>
-
-              {expanded && !!reason && (
-                <Typography fixed size={12} color={COLORS.body} mT={12}>
-                  Reason: {reasons.find(r => r.value === reason)?.label || reason}
-                </Typography>
-              )}
-            </ScrollView>
-
-            <View style={styles.ctaRow}>
-              {expanded ? (
-                <View style={styles.ctaCol}>
-                  <Button
-                    type="ghost"
-                    label="Back"
-                    onPress={() => {
-                      Keyboard.dismiss();
-                      setDetailsFocused(false);
-                    }}
-                    textColor={COLORS.mute}
-                    disabled={isPending}
-                  />
-                </View>
-              ) : (
-                <View style={styles.ctaCol}>
-                  <Button
-                    type="ghost"
-                    label="Cancel"
-                    onPress={close}
-                    textColor={COLORS.mute}
-                    disabled={isPending}
-                  />
-                </View>
-              )}
-              <View style={styles.ctaCol}>
-                <Button
-                  type="destructive"
-                  label="Submit report"
-                  onPress={submit}
-                  loader={isPending}
-                  disabled={!reason}
-                />
-              </View>
             </View>
-          </Pressable>
-        </Pressable>
-      </KeyboardAvoidingView>
+          ) : (
+            <View style={styles.ctaCol}>
+              <Button
+                type="ghost"
+                label="Cancel"
+                onPress={close}
+                textColor={COLORS.mute}
+                disabled={isPending}
+              />
+            </View>
+          )}
+          <View style={styles.ctaCol}>
+            <Button
+              type="destructive"
+              label="Submit report"
+              onPress={submit}
+              loader={isPending}
+              disabled={!reason}
+            />
+          </View>
+        </View>
+      }
+    >
+      <ScrollView
+        style={[styles.scroll, expanded && styles.scrollExpanded]}
+        contentContainerStyle={styles.scrollBody}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        bounces={false}
+      >
+        {!expanded && (
+          <>
+            <SectionLabel mB={10}>Reason</SectionLabel>
+            {isLoading ? (
+              <ActivityIndicator color={COLORS.primary} />
+            ) : (
+              <View style={styles.chips}>
+                {reasons.map(item => (
+                  <Chip
+                    key={item.value}
+                    label={item.label}
+                    active={reason === item.value}
+                    onPress={() => setReason(item.value)}
+                  />
+                ))}
+              </View>
+            )}
+          </>
+        )}
+
+        <SectionLabel mB={10} style={!expanded && styles.detailsLabel}>
+          Details (optional)
+        </SectionLabel>
+        <View style={[styles.noteWrap, expanded && styles.noteWrapExpanded]}>
+          <TextInput
+            value={details}
+            onChangeText={setDetails}
+            placeholder="Add context that helps our review team"
+            placeholderTextColor={COLORS.mute}
+            selectionColor={COLORS.primary}
+            multiline
+            maxLength={2000}
+            style={styles.note}
+            textAlignVertical="top"
+            onFocus={() => setDetailsFocused(true)}
+            onBlur={() => {
+              if (!keyboardHeight) setDetailsFocused(false);
+            }}
+            autoFocus={false}
+          />
+        </View>
+        <Typography role="micro" color={COLORS.mute} mT={6} textAlign="right">
+          {details.length}/2000
+        </Typography>
+
+        {expanded && !!reason && (
+          <Typography role="caption" color={COLORS.body} mT={12}>
+            Reason: {reasons.find(r => r.value === reason)?.label || reason}
+          </Typography>
+        )}
+      </ScrollView>
       <ScreenOverlayLoader visible={isPending} />
-    </Modal>
+    </BottomSheet>
   );
 };
 
 export default ReportMemberModal;
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    justifyContent: 'flex-end',
-  },
-  sheet: {
-    maxHeight: '72%',
-    backgroundColor: COLORS.elevated,
-    borderTopLeftRadius: RADIUS.xl,
-    borderTopRightRadius: RADIUS.xl,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-    paddingHorizontal: 20,
-    paddingTop: 20,
-  },
-  sheetExpanded: {
-    maxHeight: '92%',
-    minHeight: '58%',
-  },
-  handle: {
-    width: 48,
-    height: 4,
-    borderRadius: RADIUS.full,
-    backgroundColor: COLORS.border,
-    alignSelf: 'center',
-    marginBottom: 16,
-  },
-  scroll: { maxHeight: 280, marginTop: 16 },
+  scroll: { maxHeight: 300 },
   scrollExpanded: { maxHeight: 420, flexGrow: 1 },
   scrollBody: { paddingBottom: 8, flexGrow: 1 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 8 },
-  track: { letterSpacing: 0.88 },
-  note: {
-    minHeight: 96,
-    backgroundColor: COLORS.background,
+  detailsLabel: { marginTop: 8 },
+  noteWrap: {
+    minHeight: 104,
+    backgroundColor: COLORS.surfaceSunken,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
-    padding: 12,
-    color: COLORS.foreground,
-    fontSize: 14,
+    borderColor: COLORS.hairline,
+    borderRadius: RADIUS.input,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
   },
-  noteExpanded: {
+  noteWrapExpanded: {
     minHeight: 180,
     flexGrow: 1,
   },
+  note: {
+    flex: 1,
+    minHeight: 80,
+    color: COLORS.foreground,
+    fontSize: 15,
+    lineHeight: 21,
+    ...getFontStyle('interRegular400'),
+  },
   ctaRow: {
-    marginTop: 16,
     flexDirection: 'row',
-    gap: 8,
+    gap: 10,
   },
   ctaCol: { flex: 1 },
 });

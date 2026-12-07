@@ -12,9 +12,8 @@ import RequestsScreen from './Network/RequestsScreen';
 import ChatScreen from './Messages/ChatScreen';
 import NotificationsScreen from './Notifications/NotificationsScreen';
 import SettingsScreen from './Settings/SettingsScreen';
-import SubscriptionScreen from './Subscription/SubscriptionScreenFixed';
+import SubscriptionScreen from './Subscription/SubscriptionScreen';
 import ProfileScreen from './Profile/ProfileScreen';
-import ProfileDetailsScreen from './Profile/ProfileDetailsScreen';
 import EducationsScreen from './Profile/EducationsScreen';
 
 export {
@@ -34,6 +33,5 @@ export {
   SettingsScreen,
   SubscriptionScreen,
   ProfileScreen,
-  ProfileDetailsScreen,
   EducationsScreen,
 };

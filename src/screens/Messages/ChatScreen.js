@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   View,
   FlatList,
@@ -13,8 +19,14 @@ import {
 import { useSelector } from 'react-redux';
 //------------------
 import { SafeAreaWrapper, Typography } from '../../atomComponents';
-import { Avatar, Icon } from '../../components/slife';
-import { COLORS, RADIUS } from '../../globalStyle/Theme';
+import {
+  Avatar,
+  EmptyState,
+  Icon,
+  IconButton,
+  Surface,
+} from '../../components/slife';
+import { COLORS, RADIUS, SHADOW, getFontStyle } from '../../globalStyle/Theme';
 import { useCustomQuery } from '../../query/useCustomQuery';
 import {
   blockUser,
@@ -41,9 +53,7 @@ import {
 import { useChatChannel } from '../../hooks/useChatChannel';
 import { showMessage } from '../../utils';
 import { useSubscriptionMe } from '../../hooks/useSubscriptionMe';
-import {
-  isSubscriptionRequiredError,
-} from '../../helpers/subscriptionHelpers';
+import { isSubscriptionRequiredError } from '../../helpers/subscriptionHelpers';
 import PremiumGate from '../../components/subscription/PremiumGate';
 import { useSubscriptionEnabled } from '../../hooks/useSubscriptionEnabled';
 
@@ -51,10 +61,7 @@ const MAX_BODY = 2000;
 
 const ChatScreen = ({ navigation, route }) => {
   const currentUserId = useSelector(s => s.app.user?.id);
-  const {
-    isSubscribed,
-    isLoading: subscriptionLoading,
-  } = useSubscriptionMe();
+  const { isSubscribed, isLoading: subscriptionLoading } = useSubscriptionMe();
   const { subscriptionEnabled } = useSubscriptionEnabled();
   const paramConversationId = route.params?.conversationId ?? null;
   const paramUserId =
@@ -180,7 +187,10 @@ const ChatScreen = ({ navigation, route }) => {
 
   const applyConversation = useCallback(
     raw => {
-      const mapped = mapConversation(unwrapConversation(raw) || raw, currentUserId);
+      const mapped = mapConversation(
+        unwrapConversation(raw) || raw,
+        currentUserId,
+      );
       if (mapped?.id) {
         setConversationId(mapped.id);
         setConversation(mapped);
@@ -201,7 +211,9 @@ const ChatScreen = ({ navigation, route }) => {
 
   useEffect(() => {
     if (!isSubscribed) return;
-    if (conversationId != null || !paramUserId || openAttempted.current) return;
+    if (conversationId != null || !paramUserId || openAttempted.current) {
+      return;
+    }
     openAttempted.current = true;
     let cancelled = false;
     (async () => {
@@ -293,7 +305,9 @@ const ChatScreen = ({ navigation, route }) => {
       !nextBeforeId ||
       loadingMore ||
       conversationId == null
-    ) return;
+    ) {
+      return;
+    }
     const requestForId = conversationId;
     setLoadingMore(true);
     try {
@@ -368,10 +382,14 @@ const ChatScreen = ({ navigation, route }) => {
     // Avoids 404 "No query results for model [ChatMessage]" after chat switches.
     markChatRead(conversationId)
       .then(() => invalidateChatQueries(conversationId))
-      .catch(() => { });
+      .catch(() => {});
   }, [isSubscribed, conversationId, items]);
 
-  const deliver = async (body, clientMessageId, { replaceFailed = false } = {}) => {
+  const deliver = async (
+    body,
+    clientMessageId,
+    { replaceFailed = false } = {},
+  ) => {
     if (!isSubscribed || conversationId == null) return;
     const optimistic = {
       id: null,
@@ -406,7 +424,12 @@ const ChatScreen = ({ navigation, route }) => {
       );
       setItems(prev =>
         mergeMessageList(prev, [
-          { ...(mapped || optimistic), pending: false, failed: false, mine: true },
+          {
+            ...(mapped || optimistic),
+            pending: false,
+            failed: false,
+            mine: true,
+          },
         ]),
       );
       await invalidateChatQueries(conversationId);
@@ -477,10 +500,10 @@ const ChatScreen = ({ navigation, route }) => {
               setConversation(prev =>
                 prev
                   ? {
-                    ...prev,
-                    isBlocked: !blocked,
-                    canSend: blocked,
-                  }
+                      ...prev,
+                      isBlocked: !blocked,
+                      canSend: blocked,
+                    }
                   : prev,
               );
               await invalidateChatQueries(conversationId);
@@ -503,17 +526,21 @@ const ChatScreen = ({ navigation, route }) => {
   };
 
   const openMenu = () => {
-    Alert.alert(other?.name || 'Conversation', undefined, [
-      other?.id ? { text: 'View profile', onPress: openProfile } : null,
-      other?.id
-        ? {
-          text: thread?.isBlocked ? 'Unblock' : 'Block',
-          style: thread?.isBlocked ? 'default' : 'destructive',
-          onPress: confirmBlockToggle,
-        }
-        : null,
-      { text: 'Cancel', style: 'cancel' },
-    ].filter(Boolean));
+    Alert.alert(
+      other?.name || 'Conversation',
+      undefined,
+      [
+        other?.id ? { text: 'View profile', onPress: openProfile } : null,
+        other?.id
+          ? {
+              text: thread?.isBlocked ? 'Unblock' : 'Block',
+              style: thread?.isBlocked ? 'default' : 'destructive',
+              onPress: confirmBlockToggle,
+            }
+          : null,
+        { text: 'Cancel', style: 'cancel' },
+      ].filter(Boolean),
+    );
   };
 
   const otherReadId = otherLastReadMessageId;
@@ -530,31 +557,40 @@ const ChatScreen = ({ navigation, route }) => {
     return (
       <Pressable
         onPress={() => item.failed && retryFailed(item)}
-        style={[styles.bubbleRow, mine && styles.bubbleRowMine]}>
-        <View style={[styles.bubble, mine ? styles.mine : styles.theirs, item.failed && styles.failed]}>
+        style={[styles.bubbleRow, mine && styles.bubbleRowMine]}
+      >
+        <View
+          style={[
+            styles.bubble,
+            mine ? styles.mine : styles.theirs,
+            item.failed && styles.failed,
+          ]}
+        >
           <Typography
-            fixed
-            size={14}
+            role="body"
             color={mine ? COLORS.foreground : COLORS.body}
-            LineHeight={21}>
+          >
             {item.body}
           </Typography>
         </View>
         <View style={[styles.meta, mine && styles.metaMine]}>
-          <Typography fixed size={10} color={item.failed ? COLORS.destructive : COLORS.mute}>
+          <Typography
+            role="micro"
+            color={item.failed ? COLORS.destructive : COLORS.mute}
+          >
             {item.failed
               ? 'Not sent · tap to retry'
               : item.pending
-                ? 'Sending'
-                : formatChatTime(item.createdAt)}
+              ? 'Sending'
+              : formatChatTime(item.createdAt)}
           </Typography>
-          {mine && !item.failed && (
-            read ? (
-              <Icon.Checks size={12} color={COLORS.primary} />
+          {mine &&
+            !item.failed &&
+            (read ? (
+              <Icon.Checks size={13} color={COLORS.primary} strokeWidth={2} />
             ) : (
-              <Icon.Check size={12} color={item.pending ? COLORS.mute : COLORS.mute} />
-            )
-          )}
+              <Icon.Check size={13} color={COLORS.mute} strokeWidth={2} />
+            ))}
         </View>
       </Pressable>
     );
@@ -574,26 +610,23 @@ const ChatScreen = ({ navigation, route }) => {
     return (
       <SafeAreaWrapper edges={['top', 'bottom']} bgColor={COLORS.background}>
         <View style={styles.header}>
-          <Pressable
+          <IconButton
+            icon={Icon.ArrowLeft}
+            variant="ghost"
+            accessibilityLabel="Back"
             onPress={() => navigation.goBack()}
-            hitSlop={8}
-            style={styles.iconBtn}>
-            <Icon.ArrowLeft size={20} color={COLORS.foreground} />
-          </Pressable>
+            style={styles.headerBack}
+          />
           <Avatar size={36} />
           <View style={styles.headerCopy}>
-            <Typography
-              fixed
-              size={14}
-              fFamily="interSemiBold600"
-              color={COLORS.foreground}>
+            <Typography role="titleM" color={COLORS.foreground}>
               Private conversation
             </Typography>
-            <Typography fixed size={11} color={COLORS.mute}>
+            <Typography role="micro" color={COLORS.mute}>
               Premium messaging
             </Typography>
           </View>
-          <View style={styles.iconBtn} />
+          <View style={styles.headerSpacer} />
         </View>
         <PremiumGate
           compact
@@ -603,58 +636,81 @@ const ChatScreen = ({ navigation, route }) => {
           cta="Unlock conversation"
           onUnlock={() => navigation.navigate('SubscriptionScreen')}
         />
-        <View style={styles.lockedComposer}>
+        <Surface
+          variant="flat"
+          radius={RADIUS.xl}
+          padding={16}
+          style={styles.lockedComposer}
+        >
           <Icon.Lock size={16} color={COLORS.mute} />
-          <Typography fixed size={13} color={COLORS.mute}>
+          <Typography role="bodyS" color={COLORS.mute}>
             {subscriptionEnabled
               ? 'Subscribe to write a message'
               : 'Messaging is unavailable right now'}
           </Typography>
-        </View>
+        </Surface>
       </SafeAreaWrapper>
     );
   }
 
   const headerName = other?.name || 'Conversation';
+  const sendDisabled = !canSend || !text.trim() || conversationId == null;
 
   return (
     <SafeAreaWrapper edges={['top', 'bottom']} bgColor={COLORS.background}>
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
         <View style={styles.header}>
-          <Pressable onPress={() => navigation.goBack()} hitSlop={8} style={styles.iconBtn}>
-            <Icon.ArrowLeft size={20} color={COLORS.foreground} />
-          </Pressable>
+          <IconButton
+            icon={Icon.ArrowLeft}
+            variant="ghost"
+            accessibilityLabel="Back"
+            onPress={() => navigation.goBack()}
+            style={styles.headerBack}
+          />
           <Pressable onPress={openProfile} disabled={!other?.id}>
-            <Avatar src={other?.avatar} size={36} tier={other?.tier} />
+            <Avatar src={other?.avatar} size={38} tier={other?.tier} />
           </Pressable>
           <Pressable
             style={styles.headerCopy}
             onPress={openProfile}
-            disabled={!other?.id}>
+            disabled={!other?.id}
+          >
             <Typography
-              fixed
-              size={14}
-              fFamily="interSemiBold600"
+              role="titleM"
               color={COLORS.foreground}
-              numberOfLines={1}>
+              numberOfLines={1}
+            >
               {headerName}
             </Typography>
-            <Typography fixed size={11} color={COLORS.mute} numberOfLines={1}>
+            <Typography
+              role="micro"
+              color={thread?.isBlocked ? COLORS.destructive : COLORS.mute}
+              numberOfLines={1}
+            >
               {opening ? 'Opening…' : subtitle}
             </Typography>
           </Pressable>
-          <Pressable onPress={openMenu} hitSlop={8} style={styles.iconBtn}>
-            <Icon.DotsV size={20} color={COLORS.foreground} />
-          </Pressable>
+          <IconButton
+            icon={Icon.DotsV}
+            variant="ghost"
+            accessibilityLabel="Conversation options"
+            onPress={openMenu}
+          />
         </View>
 
         {opening || (loading && items.length === 0) ? (
           <View style={styles.center}>
             <ActivityIndicator color={COLORS.primary} />
             {openError ? (
-              <Typography fixed size={13} color={COLORS.mute} textAlign="center" mT={16}>
+              <Typography
+                role="bodyS"
+                color={COLORS.mute}
+                textAlign="center"
+                mT={16}
+              >
                 {openError}
               </Typography>
             ) : null}
@@ -678,11 +734,13 @@ const ChatScreen = ({ navigation, route }) => {
               ) : null
             }
             ListEmptyComponent={
-              <View style={styles.emptyThread}>
-                <Typography fixed size={13} color={COLORS.mute} textAlign="center">
-                  {openError || 'No messages yet. Say hello.'}
-                </Typography>
-              </View>
+              <EmptyState
+                inverted
+                compact
+                icon={Icon.Message}
+                title={openError ? 'Conversation unavailable' : 'Say hello'}
+                body={openError || 'No messages yet. Start the conversation.'}
+              />
             }
           />
         )}
@@ -690,7 +748,11 @@ const ChatScreen = ({ navigation, route }) => {
         {!!disabledCopy && (
           <View style={styles.banner}>
             <Icon.Lock size={14} color={COLORS.mute} />
-            <Typography fixed size={12} color={COLORS.mute} style={styles.bannerText}>
+            <Typography
+              role="caption"
+              color={COLORS.mute}
+              style={styles.bannerText}
+            >
               {disabledCopy}
             </Typography>
           </View>
@@ -698,24 +760,32 @@ const ChatScreen = ({ navigation, route }) => {
 
         <View style={styles.composer}>
           <View style={styles.inputRow}>
-            <TextInput
-              value={text}
-              onChangeText={setText}
-              placeholder={canSend ? 'Write a message' : 'Messaging unavailable'}
-              placeholderTextColor={COLORS.mute}
-              style={[styles.input, !canSend && styles.inputDisabled]}
-              editable={canSend && conversationId != null}
-              maxLength={MAX_BODY}
-              multiline
-              blurOnSubmit={false}
-            />
+            <View style={[styles.inputWell, !canSend && styles.inputDisabled]}>
+              <TextInput
+                value={text}
+                onChangeText={setText}
+                placeholder={
+                  canSend ? 'Write a message' : 'Messaging unavailable'
+                }
+                placeholderTextColor={COLORS.mute}
+                selectionColor={COLORS.primary}
+                style={styles.input}
+                editable={canSend && conversationId != null}
+                maxLength={MAX_BODY}
+                multiline
+                blurOnSubmit={false}
+              />
+            </View>
             <Pressable
               style={[
                 styles.send,
-                (!canSend || !text.trim() || conversationId == null) && styles.sendOff,
+                sendDisabled ? styles.sendOff : styles.sendOn,
               ]}
               onPress={onSend}
-              disabled={!canSend || !text.trim() || conversationId == null || sending}>
+              disabled={sendDisabled || sending}
+              accessibilityRole="button"
+              accessibilityLabel="Send"
+            >
               <Icon.Send size={20} color={COLORS.primaryForeground} />
             </Pressable>
           </View>
@@ -734,14 +804,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   lockedComposer: {
-    minHeight: 58,
     marginHorizontal: 16,
     marginBottom: 12,
-    paddingHorizontal: 16,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.xl,
-    backgroundColor: COLORS.surface,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -751,38 +815,55 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    height: 56,
-    paddingHorizontal: 16,
+    gap: 10,
+    minHeight: 60,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    borderBottomColor: COLORS.hairline,
   },
-  iconBtn: { padding: 4 },
+  headerBack: { marginRight: -2 },
   headerCopy: { flex: 1, minWidth: 0 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  thread: { padding: 20, gap: 16, flexGrow: 1 },
-  emptyThread: { padding: 24, transform: [{ scaleY: -1 }] },
+  headerSpacer: { width: 40 },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  thread: { padding: 20, gap: 14, flexGrow: 1 },
   more: { marginVertical: 12 },
   bubbleRow: { alignItems: 'flex-start' },
   bubbleRowMine: { alignItems: 'flex-end' },
   bubble: {
-    maxWidth: '75%',
+    maxWidth: '78%',
     paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: RADIUS.md,
+    paddingVertical: 11,
+    borderRadius: 18,
   },
   mine: {
-    backgroundColor: COLORS.elevated,
+    backgroundColor: COLORS.surfaceOverlay,
     borderWidth: 1,
-    borderColor: COLORS.primary,
+    borderColor: COLORS.primaryBorder,
+    borderBottomRightRadius: RADIUS.xs,
   },
   theirs: {
     backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: COLORS.hairline,
+    borderBottomLeftRadius: RADIUS.xs,
   },
-  failed: { borderColor: COLORS.destructive },
-  meta: { marginTop: 4, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  failed: {
+    borderColor: COLORS.destructive,
+    backgroundColor: COLORS.destructiveSoft,
+  },
+  meta: {
+    marginTop: 5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 4,
+  },
   metaMine: { justifyContent: 'flex-end' },
   banner: {
     flexDirection: 'row',
@@ -791,39 +872,49 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderTopWidth: 1,
-    borderTopColor: COLORS.border,
+    borderTopColor: COLORS.hairline,
     backgroundColor: COLORS.surface,
   },
   bannerText: { flex: 1 },
   composer: {
     borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-    padding: 12,
+    borderTopColor: COLORS.hairline,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     backgroundColor: COLORS.background,
   },
-  inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
-  input: {
+  inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
+  inputWell: {
     flex: 1,
-    minHeight: 44,
-    maxHeight: 120,
+    minHeight: 48,
+    maxHeight: 128,
     backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
+    borderColor: COLORS.hairline,
+    borderRadius: RADIUS.xxl,
     paddingHorizontal: 16,
-    paddingTop: Platform.OS === 'ios' ? 12 : 10,
+    justifyContent: 'center',
+  },
+  input: {
+    maxHeight: 108,
+    paddingTop: Platform.OS === 'ios' ? 13 : 10,
     paddingBottom: 12,
     color: COLORS.foreground,
-    fontSize: 14,
+    fontSize: 15,
+    lineHeight: 20,
+    ...getFontStyle('interRegular400'),
   },
   inputDisabled: { opacity: 0.6 },
   send: {
-    width: 44,
-    height: 44,
-    borderRadius: RADIUS.full,
+    width: 48,
+    height: 48,
+    borderRadius: RADIUS.pill,
     backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  sendOn: {
+    ...SHADOW.glowPrimary,
   },
   sendOff: { opacity: 0.4 },
 });

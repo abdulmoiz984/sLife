@@ -1,6 +1,6 @@
 import React from 'react';
 import { Image, View, StyleSheet } from 'react-native';
-import { COLORS } from '../../globalStyle/Theme';
+import { COLORS, SHADOW } from '../../globalStyle/Theme';
 import Icon from './Icon';
 
 const resolveSource = src => {
@@ -10,31 +10,53 @@ const resolveSource = src => {
   return null;
 };
 
+/**
+ * Member avatar. The ring encodes the tier: Standard = hairline,
+ * Verified = red, Elite = gold with a dark gap and a soft glow.
+ */
 const Avatar = ({ src, size = 48, tier = 'Standard', style }) => {
-  const verified = tier === 'Elite' || tier === 'Verified';
+  const elite = tier === 'Elite';
+  const verified = tier === 'Verified';
   const source = resolveSource(src);
+
+  const ringWidth = elite || verified ? 2 : 1;
+  const gap = elite ? 2 : 0;
+  const inner = size - ringWidth * 2 - gap * 2;
 
   return (
     <View
       style={[
-        styles.wrap,
+        styles.ring,
         {
           width: size,
           height: size,
           borderRadius: size / 2,
-          borderWidth: verified ? 2 : 1,
-          borderColor: verified ? COLORS.primary : 'rgba(255,255,255,0.6)',
-          backgroundColor: COLORS.elevated,
+          borderWidth: ringWidth,
+          padding: gap,
+          borderColor: elite
+            ? COLORS.gold
+            : verified
+            ? COLORS.primary
+            : COLORS.hairlineStrong,
         },
+        elite && SHADOW.glowGold,
         style,
-      ]}>
-      {source ? (
-        <Image source={source} style={styles.image} />
-      ) : (
-        <View style={styles.fallback}>
-          <Icon.User size={Math.max(16, size * 0.4)} color={COLORS.mute} />
-        </View>
-      )}
+      ]}
+    >
+      <View
+        style={[
+          styles.clip,
+          { width: inner, height: inner, borderRadius: inner / 2 },
+        ]}
+      >
+        {source ? (
+          <Image source={source} style={styles.image} />
+        ) : (
+          <View style={styles.fallback}>
+            <Icon.User size={Math.max(16, size * 0.4)} color={COLORS.mute} />
+          </View>
+        )}
+      </View>
     </View>
   );
 };
@@ -42,9 +64,15 @@ const Avatar = ({ src, size = 48, tier = 'Standard', style }) => {
 export default Avatar;
 
 const styles = StyleSheet.create({
-  wrap: {
-    overflow: 'hidden',
+  ring: {
     flexShrink: 0,
+    backgroundColor: COLORS.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  clip: {
+    overflow: 'hidden',
+    backgroundColor: COLORS.surfaceRaised,
   },
   image: {
     width: '100%',

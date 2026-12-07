@@ -6,10 +6,16 @@ import FirebaseCore
 
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate {
+  /// Mirrors the scene's window once `SceneDelegate` creates it, for native
+  /// modules that still read `UIApplication.shared.delegate.window`.
   var window: UIWindow?
 
   var reactNativeDelegate: ReactNativeDelegate?
   var reactNativeFactory: RCTReactNativeFactory?
+
+  /// Kept until the window scene connects, so React Native still receives the
+  /// launch options (notification, URL) it got before the UIScene lifecycle.
+  private(set) var launchOptions: [UIApplication.LaunchOptionsKey: Any]?
 
   func application(
     _ application: UIApplication,
@@ -20,6 +26,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
     application.registerForRemoteNotifications()
 
+    self.launchOptions = launchOptions
+
     let delegate = ReactNativeDelegate()
     let factory = RCTReactNativeFactory(delegate: delegate)
     delegate.dependencyProvider = RCTAppDependencyProvider()
@@ -27,15 +35,24 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     reactNativeDelegate = delegate
     reactNativeFactory = factory
 
-    window = UIWindow(frame: UIScreen.main.bounds)
-
-    factory.startReactNative(
-      withModuleName: "sLife",
-      in: window,
-      launchOptions: launchOptions
-    )
-
+    // The window and the React Native root view are created in SceneDelegate
+    // (UIScene lifecycle, required by the iOS 27 SDK).
     return true
+  }
+
+  // MARK: - UIScene session lifecycle
+
+  func application(
+    _ application: UIApplication,
+    configurationForConnecting connectingSceneSession: UISceneSession,
+    options: UIScene.ConnectionOptions
+  ) -> UISceneConfiguration {
+    let configuration = UISceneConfiguration(
+      name: "Default Configuration",
+      sessionRole: connectingSceneSession.role
+    )
+    configuration.delegateClass = SceneDelegate.self
+    return configuration
   }
 }
 

@@ -1,6 +1,6 @@
 import * as Yup from 'yup';
 
-/** sLife API: password min 10 + letters, numbers, special char (aligned with ClayMaster style) */
+/** sLife API: password min 10 + letters, numbers, special char */
 export const passwordRegex =
   /^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>]).{10,}$/;
 

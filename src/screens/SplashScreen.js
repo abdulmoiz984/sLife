@@ -6,9 +6,9 @@ import { useDispatch } from 'react-redux';
 import { SafeAreaWrapper } from '../atomComponents';
 import { AppLogo } from '../components';
 import { Overline } from '../components/slife';
-import { COLORS, GRADIENTS } from '../globalStyle/Theme';
+import { COLORS, GRADIENTS, RADIUS } from '../globalStyle/Theme';
 import { storage } from '../api/api';
-import { KEYS } from '../constants';
+import { BRAND, KEYS } from '../constants';
 import { getMe, login } from '../api/authService';
 import { useCustomMutation } from '../query/useCustomMutation';
 import { onLoginSuccess } from '../query/partials/responseManager';
@@ -116,7 +116,9 @@ const SplashScreen = ({ navigation }) => {
         <View style={styles.center}>
           <AppLogo size={220} />
           <View style={styles.tag}>
-            <Overline textAlign="center">Where Influence Connects</Overline>
+            <Overline textAlign="center" color={COLORS.gold}>
+              {BRAND.tagline}
+            </Overline>
           </View>
         </View>
         <View style={styles.barWrap}>
@@ -156,12 +158,14 @@ const styles = StyleSheet.create({
   barTrack: {
     height: 2,
     width: 96,
-    backgroundColor: 'rgba(241,0,0,0.4)',
+    borderRadius: RADIUS.pill,
+    backgroundColor: COLORS.primaryBorder,
     overflow: 'hidden',
   },
   barFill: {
     height: '100%',
     width: '50%',
+    borderRadius: RADIUS.pill,
     backgroundColor: COLORS.primary,
   },
 });

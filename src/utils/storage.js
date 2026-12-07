@@ -1,6 +1,6 @@
 /**
  * Legacy AsyncStorage helpers — prefer MMKV `storage` from `src/api/api.js`
- * (ClayMaster pattern) for tokens and session data.
+ * for tokens and session data.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 

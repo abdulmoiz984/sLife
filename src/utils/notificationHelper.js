@@ -69,7 +69,7 @@ async function syncTokenWithBackend() {
 async function ensureDefaultChannel() {
   await notifee.createChannel({
     id: PUSH_CHANNEL_ID,
-    name: 'SLife',
+    name: 'S-Life',
     importance: AndroidImportance.HIGH,
     sound: 'default',
     vibration: true,
@@ -323,7 +323,7 @@ const handleForegroundNotification = async remoteMsg => {
     await ensureDefaultChannel();
 
     const title =
-      remoteMsg?.notification?.title || remoteMsg?.data?.title || 'SLife';
+      remoteMsg?.notification?.title || remoteMsg?.data?.title || 'S-Life';
     const body = remoteMsg?.notification?.body || remoteMsg?.data?.body || '';
     const imageUrl =
       remoteMsg?.notification?.android?.imageUrl || remoteMsg?.data?.imageUrl;

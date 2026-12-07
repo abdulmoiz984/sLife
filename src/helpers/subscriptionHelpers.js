@@ -77,7 +77,7 @@ export function mapPackage(raw) {
       : [];
   return {
     id: raw.id,
-    name: raw.name || 'SLife Membership',
+    name: raw.name || 'S-Life Membership',
     description,
     price: raw.price,
     currency: raw.currency || 'USD',

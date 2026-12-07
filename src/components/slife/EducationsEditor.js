@@ -9,6 +9,9 @@ import TextField from '../customFields/TextField';
 import DateField from '../customFields/DateField';
 import ScreenOverlayLoader from '../ScreenOverlayLoader';
 import Icon from './Icon';
+import EmptyState from './EmptyState';
+import SectionHeader from './SectionHeader';
+import Surface from './Surface';
 import { COLORS, RADIUS } from '../../globalStyle/Theme';
 import { useCustomQuery } from '../../query/useCustomQuery';
 import { useCustomMutation } from '../../query/useCustomMutation';
@@ -40,7 +43,7 @@ const formatRange = item => {
 };
 
 /**
- * Module C — list / add / edit / delete educations (ClayMaster query+mutation pattern).
+ * Module C — list / add / edit / delete educations (query + mutation pattern).
  */
 const EducationsEditor = ({ compact = false, onDescriptionFocus }) => {
   const queryClient = useQueryClient();
@@ -85,19 +88,21 @@ const EducationsEditor = ({ compact = false, onDescriptionFocus }) => {
     },
   });
 
-  const { mutateAsync: saveEducation, isPending: updating } = useCustomMutation({
-    mutationFn: updateEducation,
-    onSuccess: async response => {
-      showMessage({
-        type: 'success',
-        message: response?.message || 'Education updated.',
-      });
-      setForm(EMPTY_FORM);
-      setEditingId(null);
-      setShowForm(false);
-      await invalidate();
+  const { mutateAsync: saveEducation, isPending: updating } = useCustomMutation(
+    {
+      mutationFn: updateEducation,
+      onSuccess: async response => {
+        showMessage({
+          type: 'success',
+          message: response?.message || 'Education updated.',
+        });
+        setForm(EMPTY_FORM);
+        setEditingId(null);
+        setShowForm(false);
+        await invalidate();
+      },
     },
-  });
+  );
 
   const { mutateAsync: removeEducation, isPending: removing } =
     useCustomMutation({
@@ -159,9 +164,7 @@ const EducationsEditor = ({ compact = false, onDescriptionFocus }) => {
       showMessage({
         type: 'danger',
         message:
-          first ||
-          err?.response?.data?.message ||
-          'Could not save education.',
+          first || err?.response?.data?.message || 'Could not save education.',
       });
     }
   };
@@ -181,40 +184,34 @@ const EducationsEditor = ({ compact = false, onDescriptionFocus }) => {
 
   return (
     <View style={styles.wrap}>
-      <View style={styles.headerRow}>
-        <Typography
-          fixed
-          size={11}
-          fFamily="interSemiBold600"
-          color={COLORS.mute}
-          textTransform="uppercase"
-          style={styles.track}>
-          Education
-        </Typography>
-        <Pressable
-          onPress={() => {
-            if (showForm) cancelForm();
-            else {
-              setEditingId(null);
-              setForm(EMPTY_FORM);
-              setShowForm(true);
+      <SectionHeader
+        size="sm"
+        title="Education"
+        mB={10}
+        action={
+          <Button
+            type="ghost"
+            size="sm"
+            full={false}
+            label={showForm ? 'Cancel' : 'Add'}
+            textColor={COLORS.primary}
+            icon={
+              showForm ? null : <Icon.Plus size={14} color={COLORS.primary} />
             }
-          }}
-          hitSlop={8}>
-          <Typography
-            fixed
-            size={12}
-            fFamily="interSemiBold600"
-            color={COLORS.primary}
-            textTransform="uppercase"
-            style={styles.track}>
-            {showForm ? 'Cancel' : 'Add'}
-          </Typography>
-        </Pressable>
-      </View>
+            onPress={() => {
+              if (showForm) cancelForm();
+              else {
+                setEditingId(null);
+                setForm(EMPTY_FORM);
+                setShowForm(true);
+              }
+            }}
+          />
+        }
+      />
 
       {!compact && (
-        <Typography fixed size={13} color={COLORS.body} mB={16} LineHeight={20}>
+        <Typography role="bodyS" color={COLORS.body} mB={16}>
           Add schools and programs anytime. This is optional during onboarding.
         </Typography>
       )}
@@ -222,74 +219,73 @@ const EducationsEditor = ({ compact = false, onDescriptionFocus }) => {
       {isLoading ? (
         <ActivityIndicator color={COLORS.primary} style={styles.loader} />
       ) : educations.length === 0 && !showForm ? (
-        <View style={styles.empty}>
-          <Typography fixed size={13} color={COLORS.mute} textAlign="center">
-            No education entries yet.
-          </Typography>
-          <Button
-            label="Add education"
-            type="outline"
-            mt={12}
-            onPress={() => setShowForm(true)}
+        <Surface variant="flat" style={styles.empty}>
+          <EmptyState
+            compact
+            icon={Icon.Doc}
+            title="No education yet"
+            body="Add the schools and programs that shaped your career."
+            action={
+              <Button
+                label="Add education"
+                type="outline"
+                size="sm"
+                full={false}
+                onPress={() => setShowForm(true)}
+              />
+            }
+            style={styles.emptyInner}
           />
-        </View>
+        </Surface>
       ) : (
         educations.map(item => (
-          <View key={item.id} style={styles.card}>
+          <Surface key={item.id} variant="raised" style={styles.card}>
             <View style={styles.cardTop}>
               <View style={styles.cardCopy}>
-                <Typography
-                  fixed
-                  size={15}
-                  fFamily="spaceGroteskSemiBold600"
-                  color={COLORS.foreground}>
+                <Typography role="displayS" color={COLORS.foreground}>
                   {item.institution}
                 </Typography>
                 {(item.degree || item.field_of_study) && (
-                  <Typography fixed size={13} color={COLORS.body} mT={4}>
+                  <Typography role="bodyS" color={COLORS.body} mT={4}>
                     {[item.degree, item.field_of_study]
                       .filter(Boolean)
                       .join(' · ')}
                   </Typography>
                 )}
                 {!!formatRange(item) && (
-                  <Typography fixed size={12} color={COLORS.mute} mT={4}>
+                  <Typography role="micro" color={COLORS.mute} mT={6}>
                     {formatRange(item)}
                   </Typography>
                 )}
               </View>
-              <View style={styles.actions}>
-                <Pressable onPress={() => startEdit(item)} hitSlop={8}>
-                  <Typography
-                    fixed
-                    size={11}
-                    fFamily="interSemiBold600"
-                    color={COLORS.primary}
-                    textTransform="uppercase">
-                    Edit
-                  </Typography>
-                </Pressable>
-                <Pressable
-                  onPress={() => onDelete(item.id)}
-                  hitSlop={8}
-                  disabled={busy}>
-                  <Typography
-                    fixed
-                    size={11}
-                    fFamily="interSemiBold600"
-                    color={COLORS.destructive}
-                    textTransform="uppercase">
-                    Remove
-                  </Typography>
-                </Pressable>
-              </View>
             </View>
-          </View>
+            <View style={styles.actions}>
+              <Button
+                type="outline"
+                size="sm"
+                full={false}
+                label="Edit"
+                onPress={() => startEdit(item)}
+              />
+              <Button
+                type="ghost"
+                size="sm"
+                full={false}
+                label="Remove"
+                textColor={COLORS.destructive}
+                disabled={busy}
+                onPress={() => onDelete(item.id)}
+              />
+            </View>
+          </Surface>
         ))
       )}
 
       {showForm && (
-        <View style={styles.form}>
+        <Surface variant="flat" style={styles.form}>
+          <Typography role="displayS" color={COLORS.foreground} mB={16}>
+            {editingId ? 'Edit education' : 'New education'}
+          </Typography>
           <TextField
             label="Institution"
             placeholder="e.g. MIT"
@@ -317,9 +313,7 @@ const EducationsEditor = ({ compact = false, onDescriptionFocus }) => {
             onChange={next => {
               setForm(prev => {
                 const nextEnd =
-                  prev.end_date &&
-                  next &&
-                  prev.end_date < next
+                  prev.end_date && next && prev.end_date < next
                     ? ''
                     : prev.end_date;
                 return {
@@ -352,7 +346,8 @@ const EducationsEditor = ({ compact = false, onDescriptionFocus }) => {
             onPress={() =>
               setForm(prev => ({ ...prev, is_current: !prev.is_current }))
             }
-            style={styles.checkRow}>
+            style={styles.checkRow}
+          >
             <View style={[styles.box, form.is_current && styles.boxOn]}>
               {form.is_current && (
                 <Icon.Check
@@ -362,7 +357,7 @@ const EducationsEditor = ({ compact = false, onDescriptionFocus }) => {
                 />
               )}
             </View>
-            <Typography fixed size={13} color={COLORS.body}>
+            <Typography role="bodyS" color={COLORS.body}>
               Currently studying here
             </Typography>
           </Pressable>
@@ -379,7 +374,7 @@ const EducationsEditor = ({ compact = false, onDescriptionFocus }) => {
             onPress={submitForm}
             loader={busy}
           />
-        </View>
+        </Surface>
       )}
 
       {isFetching && !isLoading && (
@@ -387,18 +382,17 @@ const EducationsEditor = ({ compact = false, onDescriptionFocus }) => {
       )}
 
       {!showForm && educations.length > 0 && (
-        <Pressable onPress={() => refetch()} style={styles.refreshLink}>
-          <Typography
-            fixed
-            size={11}
-            fFamily="interSemiBold600"
-            color={COLORS.mute}
-            textTransform="uppercase"
-            textAlign="center"
-            style={styles.track}>
-            Refresh
-          </Typography>
-        </Pressable>
+        <View style={styles.refreshLink}>
+          <Button
+            type="ghost"
+            size="sm"
+            full={false}
+            label="Refresh"
+            textColor={COLORS.mute}
+            icon={<Icon.Refresh size={14} color={COLORS.mute} />}
+            onPress={() => refetch()}
+          />
+        </View>
       )}
       <ScreenOverlayLoader visible={busy} />
     </View>
@@ -411,29 +405,15 @@ const styles = StyleSheet.create({
   wrap: {
     marginBottom: 8,
   },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 8,
-  },
-  track: { letterSpacing: 0.88 },
   loader: { marginVertical: 24 },
   empty: {
-    paddingVertical: 20,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.surface,
     marginBottom: 12,
   },
+  emptyInner: {
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+  },
   card: {
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.surface,
-    padding: 16,
     marginBottom: 12,
   },
   cardTop: {
@@ -442,14 +422,14 @@ const styles = StyleSheet.create({
   },
   cardCopy: { flex: 1, minWidth: 0 },
   actions: {
-    gap: 12,
-    alignItems: 'flex-end',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 14,
   },
   form: {
-    marginTop: 8,
-    paddingTop: 8,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
+    marginTop: 4,
+    marginBottom: 12,
   },
   checkRow: {
     flexDirection: 'row',
@@ -458,11 +438,12 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   box: {
-    width: 20,
-    height: 20,
+    width: 22,
+    height: 22,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.sm,
+    borderColor: COLORS.hairlineStrong,
+    backgroundColor: COLORS.surface,
+    borderRadius: RADIUS.xs,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -471,5 +452,5 @@ const styles = StyleSheet.create({
     borderColor: COLORS.primary,
   },
   refresh: { marginTop: 8 },
-  refreshLink: { paddingVertical: 8 },
+  refreshLink: { alignItems: 'center', paddingVertical: 4 },
 });

@@ -1,16 +1,21 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
-  View,
   FlatList,
-  Pressable,
   StyleSheet,
   ActivityIndicator,
   RefreshControl,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 //------------------
-import { SafeAreaWrapper, Typography } from '../../atomComponents';
-import { TopBar } from '../../components/slife';
+import { SafeAreaWrapper } from '../../atomComponents';
+import { Button } from '../../components';
+import {
+  EmptyState,
+  Icon,
+  ListRow,
+  SectionHeader,
+  TopBar,
+} from '../../components/slife';
 import { COLORS } from '../../globalStyle/Theme';
 import { useCustomQuery } from '../../query/useCustomQuery';
 import { useCustomMutation } from '../../query/useCustomMutation';
@@ -44,15 +49,13 @@ const NotificationsScreen = ({ navigation }) => {
   );
 
   const rows = useMemo(
-    () =>
-      unwrapNotifications(data)
-        .map(mapNotification)
-        .filter(Boolean),
+    () => unwrapNotifications(data).map(mapNotification).filter(Boolean),
     [data],
   );
 
   const groups = useMemo(() => groupNotifications(rows), [rows]);
-  const unreadCount = data?.meta?.unread_count ?? rows.filter(n => !n.isRead).length;
+  const unreadCount =
+    data?.meta?.unread_count ?? rows.filter(n => !n.isRead).length;
 
   const { mutateAsync: markOne } = useCustomMutation({
     mutationFn: markNotificationRead,
@@ -109,49 +112,26 @@ const NotificationsScreen = ({ navigation }) => {
   const renderRow = ({ item: row }) => {
     if (row.kind === 'header') {
       return (
-        <Typography
-          fixed
-          size={11}
-          fFamily="interSemiBold600"
-          color={COLORS.mute}
-          textTransform="uppercase"
-          style={styles.group}>
-          {row.label}
-        </Typography>
+        <SectionHeader
+          size="sm"
+          title={row.label}
+          style={styles.group}
+          mB={4}
+        />
       );
     }
 
     const n = row.item;
     return (
-      <Pressable
+      <ListRow
+        unread={!n.isRead}
+        title={n.title || 'Notification'}
+        meta={n.timeLabel}
+        subtitle={n.body || undefined}
+        subtitleLines={3}
         onPress={() => onPressItem(n)}
-        style={[styles.row, !n.isRead && styles.rowUnread]}>
-        {!n.isRead && <View style={styles.unread} />}
-        <View style={styles.copy}>
-          <Typography
-            fixed
-            size={14}
-            fFamily="interSemiBold600"
-            color={COLORS.foreground}
-            numberOfLines={2}>
-            {n.title || 'Notification'}
-          </Typography>
-          {!!n.body && (
-            <Typography
-              fixed
-              size={13}
-              color={COLORS.body}
-              LineHeight={18}
-              numberOfLines={3}
-              style={styles.body}>
-              {n.body}
-            </Typography>
-          )}
-        </View>
-        <Typography fixed size={11} color={COLORS.mute}>
-          {n.timeLabel}
-        </Typography>
-      </Pressable>
+        style={styles.row}
+      />
     );
   };
 
@@ -163,17 +143,15 @@ const NotificationsScreen = ({ navigation }) => {
         onBack={() => navigation.goBack()}
         right={
           unreadCount > 0 ? (
-            <Pressable onPress={onMarkAll} disabled={markingAll} hitSlop={8}>
-              <Typography
-                fixed
-                size={11}
-                fFamily="interSemiBold600"
-                color={COLORS.primary}
-                textTransform="uppercase"
-                style={styles.markAll}>
-                {markingAll ? '…' : 'Mark all read'}
-              </Typography>
-            </Pressable>
+            <Button
+              type="ghost"
+              size="sm"
+              full={false}
+              label={markingAll ? '…' : 'Mark all read'}
+              textColor={COLORS.primary}
+              disabled={markingAll}
+              onPress={onMarkAll}
+            />
           ) : null
         }
       />
@@ -194,13 +172,16 @@ const NotificationsScreen = ({ navigation }) => {
             />
           }
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <Typography fixed size={14} color={COLORS.mute} textAlign="center">
-                {isError
-                  ? 'Could not load notifications. Pull to retry.'
-                  : 'No notifications yet.'}
-              </Typography>
-            </View>
+            <EmptyState
+              icon={Icon.Bell}
+              tone={isError ? 'danger' : 'neutral'}
+              title={isError ? 'Could not load notifications' : 'All caught up'}
+              body={
+                isError
+                  ? 'Pull to retry.'
+                  : 'Connection requests, matches and messages will show up here.'
+              }
+            />
           }
         />
       )}
@@ -213,36 +194,12 @@ export default NotificationsScreen;
 const styles = StyleSheet.create({
   list: { paddingBottom: 32, flexGrow: 1 },
   loader: { marginTop: 40 },
-  markAll: { letterSpacing: 0.66 },
   group: {
     paddingHorizontal: 20,
-    paddingTop: 24,
-    paddingBottom: 12,
-    letterSpacing: 1.54,
+    paddingTop: 22,
+    paddingBottom: 6,
   },
   row: {
-    position: 'relative',
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
     paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
   },
-  rowUnread: {
-    backgroundColor: 'rgba(241, 0, 0, 0.04)',
-  },
-  unread: {
-    position: 'absolute',
-    left: 8,
-    top: 22,
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: COLORS.primary,
-  },
-  copy: { flex: 1, minWidth: 0, paddingLeft: 8 },
-  body: { marginTop: 4 },
-  empty: { paddingHorizontal: 40, paddingTop: 48 },
 });

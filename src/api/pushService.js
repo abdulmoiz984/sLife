@@ -67,7 +67,7 @@ export async function unregisterCurrentPushToken() {
  */
 export async function sendTestPush(body = {}) {
   const response = await api.post(ENDPOINTS.PUSH_TEST, {
-    title: body.title || 'SLife test',
+    title: body.title || 'S-Life test',
     body: body.body || 'Push notifications are connected.',
     data: body.data || { screen: 'home' },
   });

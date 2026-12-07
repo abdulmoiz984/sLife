@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
-import { COLORS, RADIUS } from '../globalStyle/Theme';
+import { COLORS, RADIUS, SHADOW } from '../globalStyle/Theme';
 import AppLoader from '../atomComponents/AppLoader';
 
 /**
@@ -16,7 +16,8 @@ const ScreenOverlayLoader = ({ visible = false, color }) => {
       transparent
       animationType="fade"
       statusBarTranslucent
-      onRequestClose={() => {}}>
+      onRequestClose={() => {}}
+    >
       <View style={styles.overlay} pointerEvents="auto">
         <View style={styles.spinnerCard}>
           <AppLoader compact size="large" color={spinnerColor} />
@@ -31,23 +32,19 @@ export default ScreenOverlayLoader;
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    backgroundColor: COLORS.scrim,
     alignItems: 'center',
     justifyContent: 'center',
   },
   spinnerCard: {
-    width: 72,
-    height: 72,
-    borderRadius: RADIUS.xxl,
-    backgroundColor: COLORS.surface,
+    width: 76,
+    height: 76,
+    borderRadius: RADIUS.xl,
+    backgroundColor: COLORS.surfaceRaised,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: COLORS.hairlineStrong,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 12,
-    elevation: 6,
+    ...SHADOW.card,
   },
 });

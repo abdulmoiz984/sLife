@@ -2,13 +2,16 @@ import React from 'react';
 import { View, Image, StyleSheet, ScrollView } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { Typography } from '../../atomComponents';
-import { COLORS, RADIUS } from '../../globalStyle/Theme';
-import { AVAILABILITY_LABELS } from '../../constants/mockData';
+import { COLORS, GRADIENTS, RADIUS } from '../../globalStyle/Theme';
+import { AVAILABILITY_LABELS } from '../../constants/profileLabels';
 import { getProfileCompletion } from '../../helpers/profileCompletion';
 import { onboardBoardroom } from '../../assets/images';
 import Avatar from './Avatar';
+import Badge from './Badge';
 import Chip from './Chip';
-import SectionLabel from './SectionLabel';
+import IconButton from './IconButton';
+import SectionHeader from './SectionHeader';
+import Surface from './Surface';
 import VerifiedBadge from './VerifiedBadge';
 import Icon from './Icon';
 
@@ -16,7 +19,7 @@ const Section = ({ title, children, show = true }) => {
   if (!show) return null;
   return (
     <View style={styles.section}>
-      <SectionLabel>{title}</SectionLabel>
+      <SectionHeader size="sm" title={title} mB={12} />
       {children}
     </View>
   );
@@ -26,8 +29,10 @@ const ListBlock = ({ items }) => (
   <View>
     {items.map(item => (
       <View key={item} style={styles.listRow}>
-        <Icon.Check size={16} color={COLORS.primary} />
-        <Typography fixed size={13} color={COLORS.body} style={styles.listText}>
+        <View style={styles.bullet}>
+          <Icon.Check size={12} color={COLORS.primary} strokeWidth={2.5} />
+        </View>
+        <Typography role="bodyS" color={COLORS.body} style={styles.listText}>
           {item}
         </Typography>
       </View>
@@ -35,7 +40,9 @@ const ListBlock = ({ items }) => (
   </View>
 );
 
-const IconBox = ({ children }) => <View style={styles.iconBox}>{children}</View>;
+const IconBox = ({ children }) => (
+  <View style={styles.iconBox}>{children}</View>
+);
 
 const FullProfileView = ({
   person,
@@ -43,6 +50,7 @@ const FullProfileView = ({
   headerActions,
   showCompletion = false,
   scroll = true,
+  contentBottomInset,
 }) => {
   const completion = getProfileCompletion(person);
   const cover = person.cover ?? onboardBoardroom;
@@ -53,102 +61,119 @@ const FullProfileView = ({
         <View style={styles.coverWrap}>
           <Image source={cover} style={styles.cover} />
           <LinearGradient
-            colors={['rgba(0,0,0,0.2)', 'rgba(13,13,13,0.7)', '#0D0D0D']}
+            colors={GRADIENTS.heroCover}
             style={StyleSheet.absoluteFill}
           />
           {headerActions}
         </View>
-        <View style={styles.headerHeroRow}>
+        <View style={styles.hero}>
           <View style={styles.avatarWrap}>
-            <Avatar src={person.avatar} size={88} tier={person.tier} />
+            <Avatar src={person.avatar} size={96} tier={person.tier} />
           </View>
-          <View style={styles.headerInfo}>
+          <Typography
+            role="displayL"
+            color={COLORS.foreground}
+            numberOfLines={2}
+            mT={12}
+          >
+            {person.name}
+          </Typography>
+          {!!person.headline && (
             <Typography
-              fixed
-              size={22}
-              fFamily="spaceGroteskBold700"
-              color={COLORS.foreground}
-              numberOfLines={1}>
-              {person.name}
+              role="body"
+              color={COLORS.body}
+              mT={4}
+              numberOfLines={2}
+            >
+              {person.headline}
             </Typography>
-            {!!person.headline && (
-              <Typography fixed size={14} color={COLORS.body} mT={2} numberOfLines={2}>
-                {person.headline}
-              </Typography>
+          )}
+          <View style={styles.badgeRow}>
+            <VerifiedBadge tier={person.tier} />
+            {!!person.availability && (
+              <Badge
+                tone="primary"
+                variant="soft"
+                size="sm"
+                dot
+                label={AVAILABILITY_LABELS[person.availability]}
+              />
             )}
-            <View style={styles.badgeRow}>
-              <VerifiedBadge tier={person.tier} />
-              {!!person.availability && (
-                <View style={styles.availBadge}>
-                  <Typography
-                    fixed
-                    size={10}
-                    fFamily="interSemiBold600"
-                    color={COLORS.primary}
-                    textTransform="uppercase"
-                    style={styles.trackSmall}>
-                    {AVAILABILITY_LABELS[person.availability]}
-                  </Typography>
-                </View>
-              )}
-            </View>
           </View>
         </View>
       </View>
 
       <View style={styles.intro}>
         {showCompletion && completion < 100 && (
-          <View style={styles.completion}>
+          <Surface
+            variant="tinted"
+            padding={14}
+            radius={RADIUS.lg}
+            shadow={false}
+            style={styles.completion}
+          >
             <View style={styles.completionRow}>
-              <Typography
-                fixed
-                size={11}
-                fFamily="interSemiBold600"
-                color={COLORS.mute}
-                textTransform="uppercase"
-                style={styles.track}>
+              <Typography role="label" color={COLORS.primary}>
                 Profile completion
               </Typography>
-              <Typography fixed size={12} fFamily="interSemiBold600" color={COLORS.primary}>
+              <Typography role="numeralS" color={COLORS.foreground}>
                 {completion}%
               </Typography>
             </View>
             <View style={styles.barTrack}>
               <View style={[styles.barFill, { width: `${completion}%` }]} />
             </View>
-          </View>
+          </Surface>
         )}
 
         {!!person.shortIntro && (
-          <Typography fixed size={13} color={COLORS.mute} mT={4} LineHeight={20}>
+          <Typography role="bodyS" color={COLORS.body} mT={4}>
             {person.shortIntro}
           </Typography>
         )}
 
-        <View style={styles.metaCard}>
+        <Surface variant="flat" padding={14} style={styles.metaCard}>
           {(!!person.currentPosition || !!person.company) && (
             <View style={styles.metaItem}>
               <Icon.Building size={16} color={COLORS.primary} />
-              <Typography fixed size={13} color={COLORS.foreground}>
-                {[person.currentPosition, person.company].filter(Boolean).join(' · ')}
+              <Typography
+                role="bodyS"
+                color={COLORS.foreground}
+                style={styles.metaText}
+              >
+                {[person.currentPosition, person.company]
+                  .filter(Boolean)
+                  .join(' · ')}
               </Typography>
             </View>
           )}
           {!!person.location && (
             <View style={styles.metaItem}>
               <Icon.Pin size={16} color={COLORS.primary} />
-              <Typography fixed size={13} color={COLORS.body}>
+              <Typography
+                role="bodyS"
+                color={COLORS.body}
+                style={styles.metaText}
+              >
                 {person.location}
               </Typography>
             </View>
           )}
-          {(person.industry || person.yearsExperience != null || person.timezone) && (
+          {(person.industry ||
+            person.yearsExperience != null ||
+            person.timezone) && (
             <View style={styles.metaItem}>
               <Icon.Doc size={16} color={COLORS.primary} />
-              <Typography fixed size={13} color={COLORS.mute}>
+              <Typography
+                role="caption"
+                color={COLORS.mute}
+                style={styles.metaText}
+              >
                 {[
                   person.industry,
-                  person.yearsExperience != null ? `${person.yearsExperience}+ years experience` : null,
+                  person.yearsExperience != null
+                    ? `${person.yearsExperience}+ years experience`
+                    : null,
                   person.timezone?.replace(/_/g, ' '),
                 ]
                   .filter(Boolean)
@@ -156,7 +181,7 @@ const FullProfileView = ({
               </Typography>
             </View>
           )}
-        </View>
+        </Surface>
 
         {!!person.lookingFor?.length && (
           <View style={styles.chipWrap}>
@@ -171,98 +196,110 @@ const FullProfileView = ({
 
       <View style={styles.body}>
         <Section title="About" show={!!person.bio}>
-          <Typography fixed size={14} color={COLORS.body} LineHeight={23}>
+          <Typography role="body" color={COLORS.body}>
             {person.bio}
           </Typography>
           {!!person.videoIntro && (
-            <View style={styles.videoCard}>
+            <Surface variant="raised" padding={14} style={styles.videoCard}>
               <IconBox>
                 <Icon.Mic size={20} color={COLORS.primary} />
               </IconBox>
               <View>
-                <Typography fixed size={13} fFamily="interSemiBold600" color={COLORS.foreground}>
+                <Typography role="titleS" color={COLORS.foreground}>
                   Video introduction
                 </Typography>
-                <Typography fixed size={12} color={COLORS.mute}>
+                <Typography role="caption" color={COLORS.mute}>
                   {person.videoIntro}
                 </Typography>
               </View>
-            </View>
+            </Surface>
           )}
         </Section>
 
-        <Section title="Professional experience" show={(person.experience?.length ?? 0) > 0}>
+        <Section
+          title="Professional experience"
+          show={(person.experience?.length ?? 0) > 0}
+        >
           {(person.experience || []).map(e => (
-            <View key={`${e.role}-${e.company}`} style={styles.card}>
+            <Surface
+              key={`${e.role}-${e.company}`}
+              variant="raised"
+              style={styles.card}
+            >
               <View style={styles.cardRow}>
                 <IconBox>
                   <Icon.Building size={20} color={COLORS.primary} />
                 </IconBox>
                 <View style={styles.cardCopy}>
-                  <Typography fixed size={14} fFamily="interSemiBold600" color={COLORS.foreground}>
+                  <Typography role="titleS" color={COLORS.foreground}>
                     {e.role}
                   </Typography>
-                  <Typography fixed size={12} color={COLORS.body}>
+                  <Typography role="caption" color={COLORS.body}>
                     {e.company}
                   </Typography>
                   {!!e.description && (
-                    <Typography fixed size={12} color={COLORS.mute} mT={4} LineHeight={18}>
+                    <Typography role="caption" color={COLORS.mute} mT={4}>
                       {e.description}
                     </Typography>
                   )}
                 </View>
                 <Typography
-                  fixed
-                  size={11}
+                  role="micro"
                   color={COLORS.mute}
-                  textTransform="uppercase"
-                  style={styles.period}>
+                  style={styles.period}
+                >
                   {e.period}
                 </Typography>
               </View>
-            </View>
+            </Surface>
           ))}
         </Section>
 
         <Section title="Education" show={(person.education?.length ?? 0) > 0}>
           {(person.education || []).map(e => (
-            <View key={`${e.school}-${e.degree}`} style={styles.card}>
+            <Surface
+              key={`${e.school}-${e.degree}`}
+              variant="raised"
+              style={styles.card}
+            >
               <View style={styles.cardRow}>
                 <IconBox>
                   <Icon.Doc size={20} color={COLORS.primary} />
                 </IconBox>
                 <View style={styles.cardCopy}>
-                  <Typography fixed size={14} fFamily="interSemiBold600" color={COLORS.foreground}>
+                  <Typography role="titleS" color={COLORS.foreground}>
                     {e.school}
                   </Typography>
-                  <Typography fixed size={12} color={COLORS.body}>
+                  <Typography role="caption" color={COLORS.body}>
                     {e.degree}
                     {e.field ? ` · ${e.field}` : ''}
                   </Typography>
                 </View>
                 <Typography
-                  fixed
-                  size={11}
+                  role="micro"
                   color={COLORS.mute}
-                  textTransform="uppercase"
-                  style={styles.period}>
+                  style={styles.period}
+                >
                   {e.period}
                 </Typography>
               </View>
-            </View>
+            </Surface>
           ))}
         </Section>
 
-        <Section title="Certifications" show={(person.certifications?.length ?? 0) > 0}>
+        <Section
+          title="Certifications"
+          show={(person.certifications?.length ?? 0) > 0}
+        >
           {(person.certifications || []).map(c => (
             <View key={c.name} style={styles.listRow}>
               <Icon.Doc size={16} color={COLORS.primary} />
-              <View>
-                <Typography fixed size={13} color={COLORS.body}>
+              <View style={styles.listText}>
+                <Typography role="bodyS" color={COLORS.body}>
                   {c.name}
                 </Typography>
                 {(c.issuer || c.year) && (
-                  <Typography fixed size={11} color={COLORS.mute}>
+                  <Typography role="micro" color={COLORS.mute}>
                     {[c.issuer, c.year].filter(Boolean).join(' · ')}
                   </Typography>
                 )}
@@ -275,11 +312,11 @@ const FullProfileView = ({
           {person.licenses?.map(l => (
             <View key={l.name} style={styles.listRow}>
               <Icon.Doc size={16} color={COLORS.primary} />
-              <View>
-                <Typography fixed size={13} color={COLORS.body}>
+              <View style={styles.listText}>
+                <Typography role="bodyS" color={COLORS.body}>
                   {l.name}
                 </Typography>
-                <Typography fixed size={11} color={COLORS.mute}>
+                <Typography role="micro" color={COLORS.mute}>
                   {[l.issuer, l.number].filter(Boolean).join(' · ')}
                 </Typography>
               </View>
@@ -287,15 +324,24 @@ const FullProfileView = ({
           ))}
         </Section>
 
-        <Section title="Career highlights & achievements" show={(person.highlights?.length ?? 0) > 0}>
+        <Section
+          title="Career highlights & achievements"
+          show={(person.highlights?.length ?? 0) > 0}
+        >
           <ListBlock items={person.highlights ?? []} />
         </Section>
 
-        <Section title="Awards & recognition" show={(person.awards?.length ?? 0) > 0}>
+        <Section
+          title="Awards & recognition"
+          show={(person.awards?.length ?? 0) > 0}
+        >
           <ListBlock items={person.awards ?? []} />
         </Section>
 
-        <Section title="Skills & expertise" show={(person.skills?.length ?? 0) > 0}>
+        <Section
+          title="Skills & expertise"
+          show={(person.skills?.length ?? 0) > 0}
+        >
           <View style={styles.chipWrap}>
             {(person.skills || []).map(s => (
               <Chip key={s} label={s} />
@@ -303,7 +349,10 @@ const FullProfileView = ({
           </View>
         </Section>
 
-        <Section title="Areas of specialization" show={(person.specializations?.length ?? 0) > 0}>
+        <Section
+          title="Areas of specialization"
+          show={(person.specializations?.length ?? 0) > 0}
+        >
           <View style={styles.chipWrap}>
             {(person.specializations || []).map(s => (
               <Chip key={s} label={s} active />
@@ -311,7 +360,10 @@ const FullProfileView = ({
           </View>
         </Section>
 
-        <Section title="Professional interests" show={(person.interests?.length ?? 0) > 0}>
+        <Section
+          title="Professional interests"
+          show={(person.interests?.length ?? 0) > 0}
+        >
           <View style={styles.chipWrap}>
             {(person.interests || []).map(i => (
               <Chip key={i} label={i} active />
@@ -319,7 +371,10 @@ const FullProfileView = ({
           </View>
         </Section>
 
-        <Section title="Networking goals" show={(person.networkingGoals?.length ?? 0) > 0}>
+        <Section
+          title="Networking goals"
+          show={(person.networkingGoals?.length ?? 0) > 0}
+        >
           <View style={styles.chipWrap}>
             {(person.networkingGoals || []).map(g => (
               <Chip key={g} label={g} />
@@ -337,37 +392,41 @@ const FullProfileView = ({
 
         <Section
           title="Featured projects"
-          show={(person.projects?.filter(p => p.featured).length ?? 0) > 0}>
+          show={(person.projects?.filter(p => p.featured).length ?? 0) > 0}
+        >
           {person.projects
             ?.filter(p => p.featured)
             .map(p => (
-              <View key={p.title} style={styles.card}>
-                <Typography fixed size={14} fFamily="interSemiBold600" color={COLORS.foreground}>
+              <Surface key={p.title} variant="raised" style={styles.card}>
+                <Typography role="titleS" color={COLORS.foreground}>
                   {p.title}
                 </Typography>
                 {!!p.description && (
-                  <Typography fixed size={12} color={COLORS.body} mT={4}>
+                  <Typography role="caption" color={COLORS.body} mT={4}>
                     {p.description}
                   </Typography>
                 )}
                 {!!p.url && (
-                  <Typography fixed size={11} color={COLORS.primary} mT={8}>
+                  <Typography role="micro" color={COLORS.primary} mT={8}>
                     {p.url}
                   </Typography>
                 )}
-              </View>
+              </Surface>
             ))}
         </Section>
 
-        <Section title="Portfolio links" show={(person.portfolioLinks?.length ?? 0) > 0}>
+        <Section
+          title="Portfolio links"
+          show={(person.portfolioLinks?.length ?? 0) > 0}
+        >
           {person.portfolioLinks?.map(l => (
             <View key={l.url} style={styles.listRow}>
               <Icon.Globe size={16} color={COLORS.primary} />
-              <View>
-                <Typography fixed size={13} fFamily="interSemiBold600" color={COLORS.foreground}>
+              <View style={styles.listText}>
+                <Typography role="titleS" color={COLORS.foreground}>
                   {l.label}
                 </Typography>
-                <Typography fixed size={11} color={COLORS.mute}>
+                <Typography role="micro" color={COLORS.mute}>
                   {l.url}
                 </Typography>
               </View>
@@ -377,24 +436,32 @@ const FullProfileView = ({
 
         <Section title="Documents" show={(person.documents?.length ?? 0) > 0}>
           {person.documents?.map(d => (
-            <View key={d.name} style={[styles.card, styles.docCard]}>
+            <Surface
+              key={d.name}
+              variant="raised"
+              padding={14}
+              style={[styles.card, styles.docCard]}
+            >
               <IconBox>
                 <Icon.Doc size={20} color={COLORS.primary} />
               </IconBox>
               <View style={styles.cardCopy}>
                 <Typography
-                  fixed
-                  size={13}
-                  fFamily="interSemiBold600"
+                  role="titleS"
                   color={COLORS.foreground}
-                  numberOfLines={1}>
+                  numberOfLines={1}
+                >
                   {d.name}
                 </Typography>
-                <Typography fixed size={11} color={COLORS.mute} textTransform="capitalize">
+                <Typography
+                  role="micro"
+                  color={COLORS.mute}
+                  textTransform="capitalize"
+                >
                   {d.category}
                 </Typography>
               </View>
-            </View>
+            </Surface>
           ))}
         </Section>
 
@@ -409,94 +476,103 @@ const FullProfileView = ({
               person.youtube ||
               person.preferredContact
             )
-          }>
+          }
+        >
           <View style={styles.socialRow}>
             {!!person.linkedin && (
-              <View style={styles.socialBtn}>
+              <IconButton variant="outline" size={44}>
                 <Icon.LinkedIn />
-              </View>
+              </IconButton>
             )}
             {!!person.website && (
-              <View style={styles.socialBtn}>
-                <Icon.Globe size={20} color={COLORS.foreground} />
-              </View>
+              <IconButton variant="outline" size={44} icon={Icon.Globe} />
             )}
             {!!person.instagram && (
-              <View style={styles.socialBtn}>
-                <Icon.Instagram size={20} color={COLORS.foreground} />
-              </View>
+              <IconButton variant="outline" size={44} icon={Icon.Instagram} />
             )}
             {!!person.facebook && (
-              <View style={styles.socialBtn}>
+              <IconButton variant="outline" size={44}>
                 <Icon.Facebook />
-              </View>
+              </IconButton>
             )}
           </View>
           {!!person.preferredContact && (
-            <Typography fixed size={12} color={COLORS.mute} mT={12}>
+            <Typography role="caption" color={COLORS.mute} mT={12}>
               Preferred contact: {person.preferredContact}
             </Typography>
           )}
         </Section>
 
         <Section title="Business information" show={!!person.business}>
-          <View style={styles.card}>
-            <Typography fixed size={14} fFamily="interSemiBold600" color={COLORS.foreground}>
+          <Surface variant="raised" style={styles.card}>
+            <Typography role="titleS" color={COLORS.foreground}>
               {person.business?.name}
             </Typography>
             {!!person.business?.category && (
-              <Typography fixed size={12} color={COLORS.body}>
+              <Typography role="caption" color={COLORS.body}>
                 {person.business.category}
               </Typography>
             )}
             {!!person.business?.address && (
-              <Typography fixed size={12} color={COLORS.mute}>
+              <Typography role="caption" color={COLORS.mute}>
                 {person.business.address}
               </Typography>
             )}
             {!!person.business?.phone && (
-              <Typography fixed size={12} color={COLORS.mute}>
+              <Typography role="caption" color={COLORS.mute}>
                 {person.business.phone}
               </Typography>
             )}
             {!!person.business?.email && (
-              <Typography fixed size={12} color={COLORS.mute}>
+              <Typography role="caption" color={COLORS.mute}>
                 {person.business.email}
               </Typography>
             )}
-          </View>
+          </Surface>
         </Section>
 
-        <Section title="Professional memberships" show={(person.memberships?.length ?? 0) > 0}>
+        <Section
+          title="Professional memberships"
+          show={(person.memberships?.length ?? 0) > 0}
+        >
           <ListBlock items={person.memberships ?? []} />
         </Section>
 
-        <Section title="Volunteer experience" show={(person.volunteer?.length ?? 0) > 0}>
+        <Section
+          title="Volunteer experience"
+          show={(person.volunteer?.length ?? 0) > 0}
+        >
           {person.volunteer?.map(v => (
-            <View key={`${v.role}-${v.company}`} style={styles.card}>
+            <Surface
+              key={`${v.role}-${v.company}`}
+              variant="raised"
+              style={styles.card}
+            >
               <View style={styles.cardRow}>
                 <View style={styles.cardCopy}>
-                  <Typography fixed size={14} fFamily="interSemiBold600" color={COLORS.foreground}>
+                  <Typography role="titleS" color={COLORS.foreground}>
                     {v.role}
                   </Typography>
-                  <Typography fixed size={12} color={COLORS.body}>
+                  <Typography role="caption" color={COLORS.body}>
                     {v.company}
                   </Typography>
                 </View>
                 <Typography
-                  fixed
-                  size={11}
+                  role="micro"
                   color={COLORS.mute}
-                  textTransform="uppercase"
-                  style={styles.period}>
+                  style={styles.period}
+                >
                   {v.period}
                 </Typography>
               </View>
-            </View>
+            </Surface>
           ))}
         </Section>
 
-        <Section title="Interests & communities" show={(person.communities?.length ?? 0) > 0}>
+        <Section
+          title="Interests & communities"
+          show={(person.communities?.length ?? 0) > 0}
+        >
           <View style={styles.chipWrap}>
             {person.communities?.map(c => (
               <Chip key={c} label={c} active />
@@ -504,11 +580,18 @@ const FullProfileView = ({
           </View>
         </Section>
 
-        <Section title="Featured articles & posts" show={(person.featuredArticles?.length ?? 0) > 0}>
+        <Section
+          title="Featured articles & posts"
+          show={(person.featuredArticles?.length ?? 0) > 0}
+        >
           {person.featuredArticles?.map(a => (
             <View key={a.title} style={styles.listRow}>
               <Icon.Doc size={16} color={COLORS.primary} />
-              <Typography fixed size={13} color={COLORS.body}>
+              <Typography
+                role="bodyS"
+                color={COLORS.body}
+                style={styles.listText}
+              >
                 {a.title}
               </Typography>
             </View>
@@ -523,7 +606,11 @@ const FullProfileView = ({
   return (
     <ScrollView
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={styles.scroll}>
+      contentContainerStyle={[
+        styles.scroll,
+        contentBottomInset != null && { paddingBottom: contentBottomInset },
+      ]}
+    >
       {content}
     </ScrollView>
   );
@@ -536,137 +623,95 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
   },
   coverWrap: {
-    height: 175,
+    height: 200,
     overflow: 'hidden',
     position: 'relative',
+    backgroundColor: COLORS.surface,
   },
   cover: {
     width: '100%',
     height: '100%',
-    opacity: 0.55,
+    opacity: 0.6,
   },
-  headerHeroRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
+  hero: {
     paddingHorizontal: 20,
-    marginTop: -44,
-    gap: 16,
+    marginTop: -48,
     zIndex: 2,
   },
   avatarWrap: {
-    zIndex: 2,
-    flexShrink: 0,
+    alignSelf: 'flex-start',
   },
-  headerInfo: {
-    flex: 1,
-    paddingTop: 8,
-    justifyContent: 'flex-end',
+  badgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 12,
   },
   intro: {
     paddingHorizontal: 20,
-    marginTop: 16,
+    marginTop: 18,
   },
   completion: {
     marginBottom: 16,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    borderRadius: RADIUS.lg,
-    padding: 14,
   },
   completionRow: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 8,
+    marginBottom: 10,
   },
-  track: { letterSpacing: 0.88 },
-  trackSmall: { letterSpacing: 0.66 },
   barTrack: {
     height: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderRadius: RADIUS.pill,
+    backgroundColor: COLORS.hairlineStrong,
     overflow: 'hidden',
-    borderRadius: RADIUS.full,
   },
   barFill: {
     height: '100%',
+    borderRadius: RADIUS.pill,
     backgroundColor: COLORS.primary,
-    borderRadius: RADIUS.full,
-  },
-  badgeRow: {
-    marginTop: 6,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 6,
-  },
-  availBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderWidth: 1,
-    borderColor: 'rgba(241, 0, 0, 0.5)',
-    borderRadius: RADIUS.full,
-    backgroundColor: 'rgba(241, 0, 0, 0.05)',
   },
   metaCard: {
-    marginTop: 14,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.lg,
-    padding: 14,
+    marginTop: 16,
     gap: 10,
   },
   metaItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
+  },
+  metaText: {
+    flex: 1,
+    minWidth: 0,
   },
   chipWrap: {
-    marginTop: 12,
     flexDirection: 'row',
     flexWrap: 'wrap',
+    marginTop: 16,
   },
   actions: {
-    marginTop: 16,
+    marginTop: 20,
   },
   body: {
     paddingHorizontal: 20,
+  },
+  section: {
     marginTop: 32,
-    gap: 32,
-    paddingBottom: 24,
   },
-  section: {},
-  listRow: {
+  videoCard: {
+    marginTop: 14,
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-    paddingVertical: 4,
-  },
-  listText: {
-    flex: 1,
-  },
-  iconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: RADIUS.sm,
-    backgroundColor: COLORS.elevated,
     alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
+    gap: 12,
   },
   card: {
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
-    padding: 16,
-    marginBottom: 12,
+    marginBottom: 10,
   },
   docCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    padding: 12,
   },
   cardRow: {
     flexDirection: 'row',
@@ -678,29 +723,41 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   period: {
-    letterSpacing: 0.66,
-    flexShrink: 0,
+    marginLeft: 8,
+    paddingTop: 2,
+    textTransform: 'uppercase',
   },
-  videoCard: {
-    marginTop: 12,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+  iconBox: {
+    width: 40,
+    height: 40,
     borderRadius: RADIUS.md,
-    padding: 16,
-    flexDirection: 'row',
+    backgroundColor: COLORS.primaryTint,
+    borderWidth: 1,
+    borderColor: COLORS.primaryBorder,
     alignItems: 'center',
-    gap: 12,
+    justifyContent: 'center',
+  },
+  listRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    marginBottom: 10,
+  },
+  listText: {
+    flex: 1,
+    minWidth: 0,
+  },
+  bullet: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: COLORS.primaryTint,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
   },
   socialRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-  },
-  socialBtn: {
-    padding: 8,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.sm,
+    gap: 10,
   },
 });

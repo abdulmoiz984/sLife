@@ -1,17 +1,23 @@
 import React from 'react';
 import { Typography } from '../../atomComponents';
-import { COLORS, GLOBALSTYLE } from '../../globalStyle/Theme';
+import { COLORS } from '../../globalStyle/Theme';
 
-const Overline = ({ children, style, textAlign = 'left' }) => {
+/** Small red kicker above titles. Pass `color` for the gold premium variant. */
+const Overline = ({
+  children,
+  style,
+  textAlign = 'left',
+  color = COLORS.primary,
+  ...props
+}) => {
   return (
     <Typography
-      fixed
-      size={11}
-      fFamily="spaceGroteskSemiBold600"
-      color={COLORS.primary}
-      textTransform="uppercase"
+      role="overline"
+      color={color}
       textAlign={textAlign}
-      style={[GLOBALSTYLE.overline, { letterSpacing: 0.88 }, style]}>
+      style={style}
+      {...props}
+    >
       {children}
     </Typography>
   );

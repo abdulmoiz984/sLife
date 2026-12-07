@@ -1,9 +1,24 @@
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, View, Pressable, Keyboard } from 'react-native';
+import {
+  ScrollView,
+  StyleSheet,
+  View,
+  Pressable,
+  Keyboard,
+} from 'react-native';
 import { useDispatch } from 'react-redux';
 //------------------
-import { FormController, SafeAreaWrapper, Typography } from '../../atomComponents';
-import { Button, AppLogo, TextField, ScreenOverlayLoader } from '../../components';
+import {
+  FormController,
+  SafeAreaWrapper,
+  Typography,
+} from '../../atomComponents';
+import {
+  Button,
+  AppLogo,
+  TextField,
+  ScreenOverlayLoader,
+} from '../../components';
 import { Overline } from '../../components/slife';
 import { COLORS } from '../../globalStyle/Theme';
 import { login } from '../../api/authService';
@@ -11,9 +26,6 @@ import { useCustomMutation } from '../../query/useCustomMutation';
 import { onLoginSuccess } from '../../query/partials/responseManager';
 import validatoinSchema from '../../validations';
 import { formatBackendErrors, showMessage } from '../../utils';
-
-const DEV_EMAIL = 'david@mailinator.com';
-const DEV_PASSWORD = 'Admin@1234';
 
 const LoginScreen = ({ navigation }) => {
   const dispatch = useDispatch();
@@ -26,7 +38,11 @@ const LoginScreen = ({ navigation }) => {
     },
     onError: response => {
       setIsLoading(false);
-      if (response?.status === 422 && response?.data?.message && !response?.data?.errors) {
+      if (
+        response?.status === 422 &&
+        response?.data?.message &&
+        !response?.data?.errors
+      ) {
         showMessage({ type: 'danger', message: response.data.message });
       }
     },
@@ -47,39 +63,39 @@ const LoginScreen = ({ navigation }) => {
       <ScrollView
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}>
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.logoWrap}>
-          <AppLogo size={72} />
+          <AppLogo size={64} />
         </View>
 
         <Overline textAlign="center">Members only</Overline>
         <Typography
-          fixed
-          fFamily="spaceGroteskBold700"
-          size={28}
+          role="displayL"
           color={COLORS.foreground}
           textAlign="center"
-          mT={8}>
+          mT={8}
+        >
           Welcome back.
         </Typography>
         <Typography
-          fixed
-          size={14}
+          role="bodyS"
           color={COLORS.body}
           textAlign="center"
-          mT={12}
-          LineHeight={20}
-          style={styles.sub}>
+          mT={10}
+          style={styles.sub}
+        >
           Sign in to your private network of verified professionals.
         </Typography>
 
         <FormController
           initialValues={{
-            email: __DEV__ ? DEV_EMAIL : '',
-            password: __DEV__ ? DEV_PASSWORD : '',
+            email: '',
+            password: '',
           }}
           validationSchema={validatoinSchema.authValidations.SignInSchema}
-          onSubmit={handleLogin}>
+          onSubmit={handleLogin}
+        >
           {({ handleSubmit, handleChange, handleBlur, values, errors }) => (
             <View style={styles.form}>
               <TextField
@@ -103,45 +119,30 @@ const LoginScreen = ({ navigation }) => {
               />
               <Pressable
                 onPress={() => navigation.navigate('ForgotPasswordScreen')}
-                style={styles.forgotLink}>
-                <Typography
-                  fixed
-                  size={12}
-                  fFamily="interSemiBold600"
-                  color={COLORS.primary}
-                  textTransform="uppercase"
-                  style={styles.track}>
+                hitSlop={8}
+                style={styles.forgotLink}
+              >
+                <Typography role="label" color={COLORS.primary}>
                   Forgot password?
                 </Typography>
               </Pressable>
-              <Button
-                label="Log in"
-                onPress={handleSubmit}
-              />
+              <Button label="Log in" size="lg" onPress={handleSubmit} />
             </View>
           )}
         </FormController>
 
-        <Typography
-          fixed
-          size={13}
-          color={COLORS.body}
-          textAlign="center"
-          mT={40}
-          mB={8}
-          LineHeight={20}>
-          Don't have an account?{' '}
-          <Typography
-            fixed
-            size={12}
-            fFamily="interSemiBold600"
-            color={COLORS.primary}
-            textTransform="uppercase"
-            style={styles.track}
-            onPress={() => navigation.replace('SignupScreen')}>
-            Sign up
+        <View style={styles.footer}>
+          <Typography role="caption" color={COLORS.body} textAlign="center">
+            Don't have an account?{' '}
+            <Typography
+              role="label"
+              color={COLORS.primary}
+              onPress={() => navigation.replace('SignupScreen')}
+            >
+              Sign up
+            </Typography>
           </Typography>
-        </Typography>
+        </View>
       </ScrollView>
       <ScreenOverlayLoader visible={isPending || isLoading} />
     </SafeAreaWrapper>
@@ -159,22 +160,23 @@ const styles = StyleSheet.create({
   },
   logoWrap: {
     alignItems: 'center',
-    paddingTop: 32,
-    paddingBottom: 32,
+    paddingTop: 28,
+    paddingBottom: 28,
   },
   sub: {
     maxWidth: 320,
     alignSelf: 'center',
   },
   form: {
-    marginTop: 40,
+    marginTop: 36,
   },
   forgotLink: {
     alignSelf: 'flex-end',
-    marginTop: -8,
-    marginBottom: 16,
+    marginTop: -6,
+    marginBottom: 20,
   },
-  track: {
-    letterSpacing: 0.72,
+  footer: {
+    marginTop: 36,
+    marginBottom: 8,
   },
 });

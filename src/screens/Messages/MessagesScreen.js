@@ -10,9 +10,16 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import { useSelector } from 'react-redux';
 //------------------
-import { SafeAreaWrapper, Typography } from '../../atomComponents';
+import { SafeAreaWrapper } from '../../atomComponents';
 import { TextField } from '../../components';
-import { Avatar, TopBar } from '../../components/slife';
+import {
+  Avatar,
+  Badge,
+  EmptyState,
+  Icon,
+  ListRow,
+  TopBar,
+} from '../../components/slife';
 import { COLORS } from '../../globalStyle/Theme';
 import { useCustomQuery } from '../../query/useCustomQuery';
 import { getConversations } from '../../api/chatService';
@@ -24,15 +31,14 @@ import {
 } from '../../helpers/chatHelpers';
 import { useSubscriptionMe } from '../../hooks/useSubscriptionMe';
 import { navigateToChat } from '../../navigation/NavigationService';
+import { useTabBarInset } from '../../navigation/tabBarMetrics';
 import PremiumGate from '../../components/subscription/PremiumGate';
 
 const MessagesScreen = ({ navigation }) => {
+  const tabInset = useTabBarInset();
   const [q, setQ] = useState('');
   const currentUserId = useSelector(s => s.app.user?.id);
-  const {
-    isSubscribed,
-    isLoading: subscriptionLoading,
-  } = useSubscriptionMe();
+  const { isSubscribed, isLoading: subscriptionLoading } = useSubscriptionMe();
 
   const { data, isLoading, isFetching, isError, refetch } = useCustomQuery({
     queryKey: CHATS_QUERY_KEY,
@@ -81,51 +87,39 @@ const MessagesScreen = ({ navigation }) => {
 
   const renderItem = ({ item }) => {
     const muted = !item.canSend;
+    const unread = item.unreadCount > 0;
     return (
-      <View style={styles.row}>
-        <Pressable onPress={() => openProfile(item)}>
-          <Avatar src={item.other?.avatar} size={52} tier={item.other?.tier} />
-        </Pressable>
-        <Pressable style={styles.copy} onPress={() => openChat(item)}>
-          <View style={styles.top}>
-            <Typography
-              fixed
-              size={14}
-              fFamily="interSemiBold600"
-              color={COLORS.foreground}
-              numberOfLines={1}
-              style={styles.name}>
-              {item.other?.name || 'Member'}
-            </Typography>
-            <Typography fixed size={11} color={COLORS.mute}>
-              {formatChatTime(item.lastMessage?.createdAt, { compact: true })}
-            </Typography>
-          </View>
-          <View style={styles.bottom}>
-            <Typography
-              fixed
-              size={13}
-              color={muted ? COLORS.mute : COLORS.body}
-              numberOfLines={1}
-              style={styles.preview}>
-              {muted && item.isBlocked
-                ? 'Blocked'
-                : item.lastMessage?.body || 'No messages yet'}
-            </Typography>
-            {item.unreadCount > 0 && (
-              <View style={styles.badge}>
-                <Typography
-                  fixed
-                  size={11}
-                  fFamily="interBold700"
-                  color={COLORS.primaryForeground}>
-                  {item.unreadCount > 99 ? '99+' : item.unreadCount}
-                </Typography>
-              </View>
-            )}
-          </View>
-        </Pressable>
-      </View>
+      <ListRow
+        leading={
+          <Pressable onPress={() => openProfile(item)}>
+            <Avatar
+              src={item.other?.avatar}
+              size={52}
+              tier={item.other?.tier}
+            />
+          </Pressable>
+        }
+        title={item.other?.name || 'Member'}
+        meta={formatChatTime(item.lastMessage?.createdAt, { compact: true })}
+        subtitle={
+          muted && item.isBlocked
+            ? 'Blocked'
+            : item.lastMessage?.body || 'No messages yet'
+        }
+        unread={unread}
+        trailing={
+          unread ? (
+            <Badge
+              tone="primary"
+              variant="solid"
+              size="sm"
+              label={item.unreadCount > 99 ? '99+' : String(item.unreadCount)}
+            />
+          ) : null
+        }
+        onPress={() => openChat(item)}
+        style={styles.row}
+      />
     );
   };
 
@@ -147,17 +141,20 @@ const MessagesScreen = ({ navigation }) => {
             value=""
             editable={false}
             mB={0}
+            leftIcon={<Icon.Search size={18} color={COLORS.mute} />}
           />
         </View>
-        <PremiumGate
-          eyebrow="Premium messaging"
-          title="Your conversations live here"
-          description="Subscribe to start private conversations, view message history, read receipts, and realtime replies."
-          cta="Unlock messaging"
-          onUnlock={() =>
-            navigation.getParent()?.navigate('SubscriptionScreen')
-          }
-        />
+        <View style={{ paddingBottom: tabInset }}>
+          <PremiumGate
+            eyebrow="Premium messaging"
+            title="Your conversations live here"
+            description="Subscribe to start private conversations, view message history, read receipts, and realtime replies."
+            cta="Unlock messaging"
+            onUnlock={() =>
+              navigation.getParent()?.navigate('SubscriptionScreen')
+            }
+          />
+        </View>
       </SafeAreaWrapper>
     );
   }
@@ -171,6 +168,7 @@ const MessagesScreen = ({ navigation }) => {
           value={q}
           onChangeText={setQ}
           mB={0}
+          leftIcon={<Icon.Search size={18} color={COLORS.mute} />}
         />
       </View>
       {isLoading && rows.length === 0 ? (
@@ -182,6 +180,7 @@ const MessagesScreen = ({ navigation }) => {
           renderItem={renderItem}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
+          contentContainerStyle={[styles.list, { paddingBottom: tabInset }]}
           refreshControl={
             <RefreshControl
               refreshing={isFetching && !isLoading}
@@ -190,15 +189,24 @@ const MessagesScreen = ({ navigation }) => {
             />
           }
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <Typography fixed size={14} color={COLORS.mute} textAlign="center">
-                {isError
-                  ? 'Could not load conversations. Pull to retry.'
+            <EmptyState
+              icon={Icon.Message}
+              tone={isError ? 'danger' : 'neutral'}
+              title={
+                isError
+                  ? 'Could not load conversations'
                   : q.trim()
-                    ? 'No conversations match that search.'
-                    : 'No conversations yet. Message someone from your connections.'}
-              </Typography>
-            </View>
+                  ? 'No matches'
+                  : 'No conversations yet'
+              }
+              body={
+                isError
+                  ? 'Pull to retry.'
+                  : q.trim()
+                  ? 'No conversations match that search.'
+                  : 'Message someone from your connections to start a thread.'
+              }
+            />
           }
         />
       )}
@@ -209,35 +217,8 @@ const MessagesScreen = ({ navigation }) => {
 export default MessagesScreen;
 
 const styles = StyleSheet.create({
-  search: { padding: 20, paddingBottom: 8 },
+  search: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 8 },
   loader: { marginTop: 40 },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-  },
-  copy: { flex: 1, minWidth: 0 },
-  top: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  name: { flex: 1 },
-  bottom: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
-  preview: { flex: 1 },
-  badge: {
-    minWidth: 20,
-    height: 20,
-    paddingHorizontal: 5,
-    borderRadius: 10,
-    backgroundColor: COLORS.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  empty: { paddingHorizontal: 40, paddingTop: 48 },
+  list: { paddingTop: 4 },
+  row: { paddingHorizontal: 20 },
 });

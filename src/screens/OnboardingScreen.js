@@ -1,10 +1,18 @@
 import React, { useState } from 'react';
-import { View, Image, Pressable, StyleSheet, StatusBar, Platform } from 'react-native';
+import {
+  View,
+  Image,
+  Pressable,
+  StyleSheet,
+  StatusBar,
+  Platform,
+} from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Typography } from '../atomComponents';
 import { Button } from '../components';
-import { COLORS } from '../globalStyle/Theme';
+import { Overline } from '../components/slife';
+import { COLORS, GRADIENTS, RADIUS } from '../globalStyle/Theme';
 import {
   onboardBoardroom,
   onboardHandshake,
@@ -12,12 +20,12 @@ import {
   onboardLounge,
 } from '../assets/images';
 import { storage } from '../api/api';
-import { KEYS } from '../constants';
+import { BRAND, KEYS } from '../constants';
 
 const SLIDES = [
   {
     img: onboardBoardroom,
-    title: 'Welcome To S-life',
+    title: 'Welcome to S-Life',
     body: "It's built for the professional looking to network or date people on their level.",
   },
   {
@@ -50,55 +58,65 @@ const OnboardingScreen = ({ navigation }) => {
 
   return (
     <View style={styles.root}>
-      <StatusBar translucent backgroundColor="transparent" barStyle="light-content" />
+      <StatusBar
+        translucent
+        backgroundColor="transparent"
+        barStyle="light-content"
+      />
 
-      <Image key={`bg-${i}`} source={slide.img} style={styles.bg} resizeMode="cover" />
+      <Image
+        key={`bg-${i}`}
+        source={slide.img}
+        style={styles.bg}
+        resizeMode="cover"
+      />
 
       <LinearGradient
         pointerEvents="none"
-        colors={['rgba(0,0,0,0.25)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.88)', '#000000']}
+        colors={GRADIENTS.onboarding}
         locations={[0, 0.3, 0.72, 1]}
         style={styles.scrim}
       />
 
       <View style={styles.overlay} pointerEvents="box-none">
-        <Pressable
-          onPress={goLogin}
-          hitSlop={12}
-          style={[styles.skip, { top: insets.top + 24 }]}>
-          <Typography
-            fixed
-            size={12}
-            fFamily="interSemiBold600"
-            color="rgba(255,255,255,0.85)"
-            textTransform="uppercase"
-            style={styles.skipText}>
-            Skip
-          </Typography>
-        </Pressable>
+        <View style={[styles.topRow, { top: insets.top + 16 }]}>
+          <Overline color={COLORS.gold}>{BRAND.name}</Overline>
+          <Pressable
+            onPress={goLogin}
+            hitSlop={12}
+            style={({ pressed }) => [styles.skip, pressed && styles.pressed]}
+          >
+            <Typography role="label" color={COLORS.foreground}>
+              Skip
+            </Typography>
+          </Pressable>
+        </View>
 
         <View
           style={[
             styles.copy,
             { paddingBottom: Math.max(insets.bottom, 16) + 24 },
-          ]}>
+          ]}
+        >
+          <Overline>
+            {String(i + 1).padStart(2, '0')} /{' '}
+            {String(SLIDES.length).padStart(2, '0')}
+          </Overline>
           <Typography
-            fixed
-            size={32}
-            fFamily="spaceGroteskBold700"
+            role="displayXL"
             color={COLORS.foreground}
-            LineHeight={36}
-            style={styles.title}>
+            mT={10}
+            style={styles.title}
+          >
             {slide.title}
           </Typography>
 
           <Typography
-            fixed
-            size={15}
+            role="body"
             color={COLORS.body}
-            mT={16}
-            LineHeight={23}
-            style={styles.body}>
+            mT={14}
+            style={styles.body}
+          >
             {slide.body}
           </Typography>
 
@@ -106,7 +124,10 @@ const OnboardingScreen = ({ navigation }) => {
             {SLIDES.map((_, idx) => (
               <View
                 key={idx}
-                style={[styles.dot, idx === i ? styles.dotActive : styles.dotIdle]}
+                style={[
+                  styles.dot,
+                  idx === i ? styles.dotActive : styles.dotIdle,
+                ]}
               />
             ))}
           </View>
@@ -115,7 +136,7 @@ const OnboardingScreen = ({ navigation }) => {
             {i > 0 ? (
               <Button
                 full={false}
-                type="secondary"
+                type="outline"
                 label="Back"
                 onPress={() => setI(i - 1)}
               />
@@ -156,13 +177,25 @@ const styles = StyleSheet.create({
       default: {},
     }),
   },
-  skip: {
+  topRow: {
     position: 'absolute',
+    left: 24,
     right: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     zIndex: 11,
   },
-  skipText: {
-    letterSpacing: 1.2,
+  skip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: RADIUS.pill,
+    backgroundColor: COLORS.glass,
+    borderWidth: 1,
+    borderColor: COLORS.hairlineStrong,
+  },
+  pressed: {
+    opacity: 0.7,
   },
   copy: {
     position: 'absolute',
@@ -173,30 +206,30 @@ const styles = StyleSheet.create({
   },
   title: {
     maxWidth: 340,
-    letterSpacing: -0.64,
   },
   body: {
     maxWidth: 340,
   },
   dots: {
-    marginTop: 32,
+    marginTop: 28,
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 6,
   },
   dot: {
-    height: 3,
-    marginRight: 8,
+    height: 6,
+    borderRadius: RADIUS.pill,
   },
   dotActive: {
-    width: 32,
+    width: 24,
     backgroundColor: COLORS.primary,
   },
   dotIdle: {
-    width: 16,
-    backgroundColor: COLORS.border,
+    width: 6,
+    backgroundColor: COLORS.hairlineStrong,
   },
   actions: {
-    marginTop: 32,
+    marginTop: 28,
     flexDirection: 'row',
     alignItems: 'center',
   },

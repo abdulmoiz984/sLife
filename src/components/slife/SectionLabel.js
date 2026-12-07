@@ -2,16 +2,9 @@ import React from 'react';
 import { Typography } from '../../atomComponents';
 import { COLORS } from '../../globalStyle/Theme';
 
-const SectionLabel = ({ children, style }) => {
+const SectionLabel = ({ children, style, mB = 12 }) => {
   return (
-    <Typography
-      fixed
-      size={11}
-      fFamily="interSemiBold600"
-      color={COLORS.mute}
-      textTransform="uppercase"
-      mB={12}
-      style={[{ letterSpacing: 1.54 }, style]}>
+    <Typography role="label" color={COLORS.textTertiary} mB={mB} style={style}>
       {children}
     </Typography>
   );

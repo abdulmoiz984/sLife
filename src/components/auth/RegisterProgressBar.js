@@ -15,15 +15,15 @@ export default RegisterProgressBar;
 
 const styles = StyleSheet.create({
   track: {
-    height: 3,
+    height: 4,
     width: '100%',
-    backgroundColor: COLORS.border,
+    backgroundColor: COLORS.hairlineStrong,
     overflow: 'hidden',
-    borderRadius: RADIUS.full,
+    borderRadius: RADIUS.pill,
   },
   fill: {
     height: '100%',
     backgroundColor: COLORS.primary,
-    borderRadius: RADIUS.full,
+    borderRadius: RADIUS.pill,
   },
 });

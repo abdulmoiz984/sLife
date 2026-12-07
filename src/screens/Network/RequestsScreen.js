@@ -9,8 +9,17 @@ import {
 //------------------
 import { SafeAreaWrapper, Typography } from '../../atomComponents';
 import { Button, ScreenOverlayLoader } from '../../components';
-import { Avatar, TopBar } from '../../components/slife';
-import { COLORS, RADIUS } from '../../globalStyle/Theme';
+import {
+  Avatar,
+  Badge,
+  EmptyState,
+  Icon,
+  ListRow,
+  SegmentedControl,
+  Surface,
+  TopBar,
+} from '../../components/slife';
+import { COLORS } from '../../globalStyle/Theme';
 import { useCustomQuery } from '../../query/useCustomQuery';
 import { useCustomMutation } from '../../query/useCustomMutation';
 import {
@@ -31,14 +40,12 @@ const RequestsScreen = ({ navigation }) => {
 
   const incomingQuery = useCustomQuery({
     queryKey: ['connections', { filter: 'pending_incoming' }],
-    queryFn: () =>
-      getConnections({ filter: 'pending_incoming', per_page: 50 }),
+    queryFn: () => getConnections({ filter: 'pending_incoming', per_page: 50 }),
   });
 
   const outgoingQuery = useCustomQuery({
     queryKey: ['connections', { filter: 'pending_outgoing' }],
-    queryFn: () =>
-      getConnections({ filter: 'pending_outgoing', per_page: 50 }),
+    queryFn: () => getConnections({ filter: 'pending_outgoing', per_page: 50 }),
   });
 
   const received = useMemo(
@@ -90,6 +97,11 @@ const RequestsScreen = ({ navigation }) => {
     mutationFn: cancelConnection,
   });
 
+  const tabOptions = [
+    { id: 'received', label: 'Received', count: received.length },
+    { id: 'sent', label: 'Sent', count: sent.length },
+  ];
+
   return (
     <SafeAreaWrapper edges={['top']} bgColor={COLORS.background}>
       <TopBar
@@ -98,140 +110,114 @@ const RequestsScreen = ({ navigation }) => {
         onBack={() => navigation.goBack()}
       />
       <View style={styles.tabs}>
-        {[
-          { id: 'received', label: 'received', count: received.length },
-          { id: 'sent', label: 'sent', count: sent.length },
-        ].map(t => (
-          <Pressable
-            key={t.id}
-            onPress={() => setTab(t.id)}
-            style={[styles.tab, tab === t.id && styles.tabOn]}>
-            <Typography
-              fixed
-              size={12}
-              fFamily="interSemiBold600"
-              color={tab === t.id ? COLORS.primary : COLORS.mute}
-              textTransform="uppercase"
-              style={styles.track}>
-              {t.label} ({t.count})
-            </Typography>
-          </Pressable>
-        ))}
+        <SegmentedControl options={tabOptions} value={tab} onChange={setTab} />
       </View>
-      <ScrollView>
+      <ScrollView
+        contentContainerStyle={styles.body}
+        showsVerticalScrollIndicator={false}
+      >
         {loading && (
           <ActivityIndicator color={COLORS.primary} style={styles.loader} />
         )}
 
         {!loading && list.length === 0 && (
-          <View style={styles.empty}>
-            <Typography fixed size={14} color={COLORS.mute} textAlign="center">
-              {tab === 'received'
-                ? 'No incoming requests.'
-                : 'No outgoing requests.'}
-            </Typography>
-          </View>
+          <EmptyState
+            icon={Icon.Users}
+            title={
+              tab === 'received' ? 'No incoming requests' : 'No sent requests'
+            }
+            body={
+              tab === 'received'
+                ? 'Requests from other members will appear here.'
+                : 'Requests you send will appear here until they are answered.'
+            }
+          />
         )}
 
-        {list.map(row => (
-          <View key={row.id} style={styles.row}>
-            <Pressable
-              onPress={() => {
-                navigation.navigate('ProfileScreen', {
-                  id: row.other.id,
-                  preview: row.other,
-                });
-              }}>
-              <Avatar
-                src={row.other.avatar}
-                size={52}
-                tier={row.other.tier}
-              />
-            </Pressable>
-            <View style={styles.copy}>
-              <Typography
-                fixed
-                size={14}
-                fFamily="interSemiBold600"
-                color={COLORS.foreground}>
-                {row.other.name}
-              </Typography>
-              <Typography fixed size={12} color={COLORS.body} numberOfLines={1}>
-                {row.other.headline || 'Professional'}
-              </Typography>
-              {!!row.message && (
-                <Typography
-                  fixed
-                  size={12}
-                  color={COLORS.mute}
-                  mT={6}
-                  LineHeight={18}>
-                  “{row.message}”
-                </Typography>
-              )}
-              <View style={styles.actions}>
-                {tab === 'received' ? (
+        {list.length > 0 && (
+          <Surface variant="outline" padding={false} style={styles.list}>
+            {list.map((row, index) => (
+              <ListRow
+                key={row.id}
+                divider={index < list.length - 1}
+                style={styles.row}
+                leading={
+                  <Pressable
+                    onPress={() => {
+                      navigation.navigate('ProfileScreen', {
+                        id: row.other.id,
+                        preview: row.other,
+                      });
+                    }}
+                  >
+                    <Avatar
+                      src={row.other.avatar}
+                      size={52}
+                      tier={row.other.tier}
+                    />
+                  </Pressable>
+                }
+                title={row.other.name}
+                subtitle={row.other.headline || 'Professional'}
+                footer={
                   <>
-                    <View style={styles.btnSm}>
-                      <Button
-                        label="Accept"
-                        loader={busyId === row.id}
-                        onPress={() =>
-                          runAction(accept, row.id, row.other.id)
-                        }
-                      />
-                    </View>
-                    <Pressable
-                      style={styles.decline}
-                      disabled={busyId === row.id}
-                      onPress={() =>
-                        runAction(decline, row.id, row.other.id)
-                      }>
+                    {!!row.message && (
                       <Typography
-                        fixed
-                        size={11}
-                        fFamily="interSemiBold600"
-                        color={COLORS.foreground}
-                        textTransform="uppercase"
-                        style={styles.trackSmall}>
-                        Decline
-                      </Typography>
-                    </Pressable>
-                  </>
-                ) : (
-                  <>
-                    <View style={styles.pending}>
-                      <Typography
-                        fixed
-                        size={11}
-                        fFamily="interSemiBold600"
+                        role="caption"
                         color={COLORS.mute}
-                        textTransform="uppercase"
-                        style={styles.trackSmall}>
-                        Pending
+                        LineHeight={18}
+                        style={styles.quote}
+                      >
+                        “{row.message}”
                       </Typography>
+                    )}
+                    <View style={styles.actions}>
+                      {tab === 'received' ? (
+                        <>
+                          <View style={styles.btnSm}>
+                            <Button
+                              size="sm"
+                              label="Accept"
+                              loader={busyId === row.id}
+                              onPress={() =>
+                                runAction(accept, row.id, row.other.id)
+                              }
+                            />
+                          </View>
+                          <Button
+                            type="outline"
+                            size="sm"
+                            full={false}
+                            label="Decline"
+                            disabled={busyId === row.id}
+                            onPress={() =>
+                              runAction(decline, row.id, row.other.id)
+                            }
+                          />
+                        </>
+                      ) : (
+                        <>
+                          <Badge tone="neutral" label="Pending" dot />
+                          <Button
+                            type="ghost"
+                            size="sm"
+                            full={false}
+                            label={busyId === row.id ? '…' : 'Withdraw'}
+                            textColor={COLORS.primary}
+                            disabled={busyId === row.id}
+                            onPress={() =>
+                              runAction(cancel, row.id, row.other.id)
+                            }
+                          />
+                        </>
+                      )}
                     </View>
-                    <Pressable
-                      disabled={busyId === row.id}
-                      onPress={() =>
-                        runAction(cancel, row.id, row.other.id)
-                      }>
-                      <Typography
-                        fixed
-                        size={11}
-                        fFamily="interSemiBold600"
-                        color={COLORS.primary}
-                        textTransform="uppercase"
-                        style={[styles.trackSmall, styles.underline]}>
-                        {busyId === row.id ? '…' : 'Withdraw'}
-                      </Typography>
-                    </Pressable>
                   </>
-                )}
-              </View>
-            </View>
-          </View>
-        ))}
+                }
+              />
+            ))}
+          </Surface>
+        )}
       </ScrollView>
       <ScreenOverlayLoader visible={!!busyId} />
     </SafeAreaWrapper>
@@ -242,56 +228,29 @@ export default RequestsScreen;
 
 const styles = StyleSheet.create({
   tabs: {
-    flexDirection: 'row',
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    paddingHorizontal: 20,
+    paddingTop: 4,
+    paddingBottom: 16,
   },
-  tab: {
-    flex: 1,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
+  body: {
+    paddingHorizontal: 20,
+    paddingBottom: 40,
   },
-  tabOn: { borderBottomColor: COLORS.primary },
-  track: { letterSpacing: 0.96 },
-  trackSmall: { letterSpacing: 0.66 },
   loader: { marginTop: 40 },
-  empty: { padding: 40 },
+  list: {
+    overflow: 'hidden',
+  },
   row: {
-    padding: 20,
-    flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    paddingVertical: 16,
   },
-  copy: { flex: 1, minWidth: 0 },
+  quote: {
+    marginBottom: 10,
+  },
   actions: {
-    marginTop: 12,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
   },
-  btnSm: { width: 100 },
-  decline: {
-    height: 36,
-    paddingHorizontal: 16,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pending: {
-    height: 36,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  underline: { textDecorationLine: 'underline' },
+  btnSm: { width: 104 },
 });
