@@ -27,6 +27,10 @@ import { onLoginSuccess } from '../../query/partials/responseManager';
 import validatoinSchema from '../../validations';
 import { formatBackendErrors, showMessage } from '../../utils';
 
+const DEV_EMAIL = 'david@mailinator.com';
+const DEV_PASSWORD = 'Admin@1234';
+
+
 const LoginScreen = ({ navigation }) => {
   const dispatch = useDispatch();
   const [isLoading, setIsLoading] = useState(false);
@@ -90,8 +94,9 @@ const LoginScreen = ({ navigation }) => {
 
         <FormController
           initialValues={{
-            email: '',
-            password: '',
+            email: __DEV__ ? DEV_EMAIL : '',
+            password: __DEV__ ? DEV_PASSWORD : '',
+
           }}
           validationSchema={validatoinSchema.authValidations.SignInSchema}
           onSubmit={handleLogin}

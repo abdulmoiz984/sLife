@@ -1,4 +1,11 @@
 PODS:
+  - AppsFlyerFramework (7.0.4):
+    - AppsFlyerFramework/Main (= 7.0.4)
+  - AppsFlyerFramework/Main (7.0.4)
+  - AppsFlyerRPC (7.0.41):
+    - AppsFlyerRPC/Main (= 7.0.41)
+  - AppsFlyerRPC/Main (7.0.41):
+    - AppsFlyerFramework (= 7.0.4)
   - AsyncStorage (3.1.1):
     - boost
     - DoubleConversion
@@ -2026,6 +2033,36 @@ PODS:
     - ReactCommon/turbomodule/core
     - SocketRocket
     - Yoga
+  - react-native-appsflyer (7.0.4):
+    - AppsFlyerRPC (= 7.0.41)
+    - boost
+    - DoubleConversion
+    - fast_float
+    - fmt
+    - glog
+    - hermes-engine
+    - RCT-Folly
+    - RCT-Folly/Fabric
+    - RCTRequired
+    - RCTTypeSafety
+    - React
+    - React-Core
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/bridging
+    - ReactCommon/turbomodule/core
+    - SocketRocket
+    - Yoga
   - react-native-document-picker (12.0.2):
     - boost
     - DoubleConversion
@@ -3219,6 +3256,7 @@ DEPENDENCIES:
   - React-Mapbuffer (from `../node_modules/react-native/ReactCommon`)
   - React-microtasksnativemodule (from `../node_modules/react-native/ReactCommon/react/nativemodule/microtasks`)
   - React-mutationobservernativemodule (from `../node_modules/react-native/ReactCommon/react/nativemodule/mutationobserver`)
+  - react-native-appsflyer (from `../node_modules/react-native-appsflyer`)
   - "react-native-document-picker (from `../node_modules/@react-native-documents/picker`)"
   - react-native-image-picker (from `../node_modules/react-native-image-picker`)
   - react-native-mmkv (from `../node_modules/react-native-mmkv`)
@@ -3271,6 +3309,8 @@ DEPENDENCIES:
 
 SPEC REPOS:
   trunk:
+    - AppsFlyerFramework
+    - AppsFlyerRPC
     - Firebase
     - FirebaseCore
     - FirebaseCoreExtension
@@ -3392,6 +3432,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/react-native/ReactCommon/react/nativemodule/microtasks"
   React-mutationobservernativemodule:
     :path: "../node_modules/react-native/ReactCommon/react/nativemodule/mutationobserver"
+  react-native-appsflyer:
+    :path: "../node_modules/react-native-appsflyer"
   react-native-document-picker:
     :path: "../node_modules/@react-native-documents/picker"
   react-native-image-picker:
@@ -3490,6 +3532,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/react-native/ReactCommon/yoga"
 
 SPEC CHECKSUMS:
+  AppsFlyerFramework: dc08b51b10102b83407cfbbca06ebe629cb1a2a8
+  AppsFlyerRPC: 9f737a70d481a22f2bd43fc529f9bc98f49d923a
   AsyncStorage: d7dcc63ec84ccd43e489b5dcdbd4bf93d12f04eb
   boost: 7e761d76ca2ce687f7cc98e698152abd03a18f90
   BVLinearGradient: cb006ba232a1f3e4f341bb62c42d1098c284da70
@@ -3506,7 +3550,7 @@ SPEC CHECKSUMS:
   glog: 9c7bd858f1402a8e680d1637276210773c093b76
   GoogleDataTransport: a24e58982ab3ba2f64d79613e027fe7f57e88539
   GoogleUtilities: 766ace00c6b10d8148408f329d10c4f051931850
-  hermes-engine: 900683c3e0090420446654c7dacd6cb008446e1d
+  hermes-engine: 861982a40c7dc247a9ec3f3c693f57aaba9e3b01
   nanopb: fad817b59e0457d11a5dfbde799381cd727c1275
   NWWebSocket: 873eb4b18acd0317da70cdba388d792a3187ce00
   PromisesObjC: 752c3227f599e3467650e47ea36f433eeb10c273
@@ -3550,6 +3594,7 @@ SPEC CHECKSUMS:
   React-Mapbuffer: cf87509c42a709a0d54e4bb68141aa46da7c24d9
   React-microtasksnativemodule: d49a73e18b9bed6d96f2840e9850f9371aa3c315
   React-mutationobservernativemodule: 971a7f2bd87f425980181eacb4e7e3d46ca352da
+  react-native-appsflyer: 0354e12a27581647f32cf29ca4ac3903e78f96b7
   react-native-document-picker: d3f695225003eebc2eb201d3c48b76499d1cf346
   react-native-image-picker: 6051cfd030121b880a58f1cc0e5e33e9887804e4
   react-native-mmkv: 7b9c7469fa0a7e463f9411ad3e4fe273bd5ff030
@@ -3593,7 +3638,7 @@ SPEC CHECKSUMS:
   RNFBMessaging: 39ab91b9830581f9f0ec773bef63b11c1b22b386
   RNGestureHandler: 615aa460e6f6fea2091f199a3e75eaf820cc4723
   RNNotifee: 5e3b271e8ea7456a36eec994085543c9adca9168
-  RNPermissions: 19fb947fb725b09ae4a8d19cc8b0450e3dfbd709
+  RNPermissions: 2e6088e78ec8f60986ce5adb361b193aa6e97df7
   RNScreens: 0d856aae26b3179745f19c3bd58f16dbd1d9ddd7
   RNSVG: 88b18f5959cffb583527b9611ce17b53e54c1fb6
   SocketRocket: d4aabe649be1e368d1318fdf28a022d714d65748
@@ -3610,6 +3655,6 @@ SPEC CHECKSUMS:
   StripeUICore: 28ec9064839fcf23e9e40bba3f4651ac9123eab3
   Yoga: 24af75960dc03eceead31961827e7cecf3ea22a0
 
-PODFILE CHECKSUM: 2b8e90e84355e3fab5c3effd4e3e170d0ea8feae
+PODFILE CHECKSUM: 9f375fef3912eef0e00fc1406442615f780153ff
 
 COCOAPODS: 1.17.0

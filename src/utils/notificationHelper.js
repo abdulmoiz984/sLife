@@ -94,10 +94,14 @@ async function requestOsPermission() {
   );
 }
 
+/**
+ * Resolves as soon as the OS prompt is answered; FCM registration continues in
+ * the background so the next launch prompt (ATT) isn't held up by it.
+ */
 export async function requestNotificationPermission() {
   try {
     await requestOsPermission();
-    await registerForNotifications();
+    registerForNotifications();
   } catch (err) {
     console.log('notificationHelper ~ permission:', err);
   }

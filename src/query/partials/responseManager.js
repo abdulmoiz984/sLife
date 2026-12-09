@@ -12,6 +12,7 @@ import { getMe } from '../../api/authService';
 import { getProfile, getProfileOptions } from '../../api/profileService';
 import { registerCurrentPushToken } from '../../api/pushService';
 import { prefetchSubscriptionMe } from '../../helpers/subscriptionHelpers';
+import { trackRegistration } from '../../helpers/analytics';
 
 async function Prefetching(dispatch) {
   await Promise.allSettled([
@@ -129,6 +130,7 @@ export const onRegisterSuccess = async (response, email, navigation, dispatch) =
     if (response?.user) {
       dispatch?.(setUser(response.user));
     }
+    trackRegistration('email');
 
     showMessage({
       type: 'success',

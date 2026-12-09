@@ -51,6 +51,7 @@ import {
 } from '../../utils';
 import { pickUploadAsset, pickPdfDocument } from '../../helpers/pickMedia';
 import { getMe } from '../../api/authService';
+import { trackProfileCompleted } from '../../helpers/analytics';
 
 const STEPS = [
   'Basic Information',
@@ -265,6 +266,7 @@ const VerifyScreen = ({ navigation }) => {
     });
 
     if (finish) {
+      trackProfileCompleted(reduxUser?.id);
       try {
         const me = await getMe();
         if (me?.user) dispatch(setUser(me.user));
