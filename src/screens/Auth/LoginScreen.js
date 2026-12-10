@@ -112,6 +112,8 @@ const LoginScreen = ({ navigation }) => {
                 placeholder="you@company.com"
                 keyboardType="email-address"
                 autoCapitalize="none"
+                textContentType="username"
+                autoComplete="email"
               />
               <TextField
                 label="Password"
@@ -121,6 +123,8 @@ const LoginScreen = ({ navigation }) => {
                 error={errors.password}
                 placeholder="••••••••"
                 secureTextEntry
+                textContentType="password"
+                autoComplete="current-password"
               />
               <Pressable
                 onPress={() => navigation.navigate('ForgotPasswordScreen')}

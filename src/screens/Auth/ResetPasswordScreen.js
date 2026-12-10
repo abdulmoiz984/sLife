@@ -130,6 +130,8 @@ const ResetPasswordScreen = ({ navigation, route }) => {
                 error={errors.password}
                 placeholder="Minimum 10 characters"
                 secureTextEntry
+                textContentType="newPassword"
+                autoComplete="new-password"
               />
               <TextField
                 label="Confirm new password"
@@ -139,6 +141,8 @@ const ResetPasswordScreen = ({ navigation, route }) => {
                 error={errors.password_confirmation}
                 placeholder="Re-enter password"
                 secureTextEntry
+                textContentType="newPassword"
+                autoComplete="new-password"
               />
               <Button label="Reset password" size="lg" onPress={handleSubmit} />
             </View>

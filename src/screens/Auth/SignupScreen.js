@@ -70,6 +70,7 @@ const SignupScreen = ({ navigation }) => {
       <ScrollView
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.headerSpacer} />
@@ -132,6 +133,8 @@ const SignupScreen = ({ navigation }) => {
                 placeholder="you@company.com"
                 keyboardType="email-address"
                 autoCapitalize="none"
+                textContentType="username"
+                autoComplete="email"
               />
               <TextField
                 label="Password"
@@ -141,6 +144,8 @@ const SignupScreen = ({ navigation }) => {
                 error={errors.password}
                 placeholder="Minimum 10 characters"
                 secureTextEntry
+                textContentType="newPassword"
+                autoComplete="new-password"
               />
               <TextField
                 label="Confirm password"
@@ -150,6 +155,8 @@ const SignupScreen = ({ navigation }) => {
                 error={errors.password_confirmation}
                 placeholder="Re-enter password"
                 secureTextEntry
+                textContentType="newPassword"
+                autoComplete="new-password"
               />
 
               <Pressable

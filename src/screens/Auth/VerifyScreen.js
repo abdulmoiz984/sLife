@@ -502,6 +502,7 @@ const VerifyScreen = ({ navigation }) => {
           style={styles.flex}
           contentContainerStyle={styles.body}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
           {(optionsError ||

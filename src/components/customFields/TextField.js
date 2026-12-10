@@ -102,6 +102,11 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.input,
     paddingHorizontal: 16,
     minHeight: 54,
+    // The focus glow's shadow is always set and only its opacity changes on
+    // focus: adding shadow props to a focused input's container on iOS
+    // (Fabric) makes the TextInput lose focus right after it gains it.
+    ...SHADOW.glowPrimary,
+    shadowOpacity: 0,
   },
   areaWrap: {
     alignItems: 'flex-start',
@@ -111,7 +116,7 @@ const styles = StyleSheet.create({
   inputWrapFocused: {
     borderColor: COLORS.primary,
     backgroundColor: COLORS.surfaceRaised,
-    ...SHADOW.glowPrimary,
+    shadowOpacity: SHADOW.glowPrimary.shadowOpacity ?? 0,
   },
   inputWrapError: {
     borderColor: COLORS.destructive,

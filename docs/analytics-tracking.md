@@ -48,8 +48,14 @@ AppsFlyer stays off if either value is empty or starts with `REPLACE_WITH_`.
 On first launch the app asks for notification permission, then shows the ATT
 prompt (`NSUserTrackingUsageDescription` in `Info.plist`), then starts
 AppsFlyer. `Info.plist` also sets `NSAdvertisingAttributionReportEndpoint` to
-AppsFlyer so SKAdNetwork postbacks reach AppsFlyer. `PrivacyInfo.xcprivacy`
-declares `NSPrivacyTracking = true`.
+AppsFlyer so SKAdNetwork postbacks reach AppsFlyer.
+
+The app's own `PrivacyInfo.xcprivacy` keeps `NSPrivacyTracking = false`: the
+tracking is done by AppsFlyer, whose bundled privacy manifest already declares
+`NSPrivacyTracking = true` with its tracking domains. Setting it to `true` in
+the app's manifest without `NSPrivacyTrackingDomains` makes App Store Connect
+reject the upload as "Invalid Binary" (ITMS-91064, invalid tracking
+information).
 
 Android starts AppsFlyer immediately (no ATT) and sends the Google Advertising
 ID (`play-services-ads-identifier`).

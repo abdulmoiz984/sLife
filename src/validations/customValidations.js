@@ -1,8 +1,11 @@
 import * as Yup from 'yup';
 
-/** sLife API: password min 10 + letters, numbers, special char */
-export const passwordRegex =
-  /^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>]).{10,}$/;
+/**
+ * sLife password: min 10 + a letter, a number and a special character.
+ * Any symbol counts as special (not just !@#…), so iOS "Use Strong Password"
+ * suggestions like "abcDef-ghijk2-lmnop3", whose only symbol is "-", pass.
+ */
+export const passwordRegex = /^(?=.*[a-zA-Z])(?=.*\d)(?=.*[^a-zA-Z\d\s]).{10,}$/;
 
 export const nameRegex = /^[a-zA-Z\s'.-]+$/;
 
